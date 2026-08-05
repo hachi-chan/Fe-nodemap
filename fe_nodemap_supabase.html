@@ -1,0 +1,2004 @@
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#07080b;
+  font-family:"SF Mono",Menlo,Consolas,"Hiragino Sans",monospace}
+canvas{display:block;position:fixed;inset:0;touch-action:none;cursor:crosshair}
+
+/* ===== タスクバー ===== */
+#bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:20;
+  display:flex;align-items:center;gap:6px;padding:8px 11px;border-radius:15px;
+  background:rgba(14,20,18,.55);backdrop-filter:blur(22px) saturate(1.4);
+  -webkit-backdrop-filter:blur(22px) saturate(1.4);
+  border:1px solid rgba(120,255,190,.14);overflow:hidden;flex-wrap:wrap;
+  max-width:min(96vw,1140px);justify-content:center;
+  box-shadow:0 0 30px rgba(46,213,115,.10),0 10px 40px rgba(0,0,0,.55)}
+#barGlow{position:absolute;top:-60%;width:150px;height:220%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(46,213,115,.20),rgba(46,213,115,0));
+  filter:blur(6px);opacity:0;transition:opacity .45s}
+#bar:hover #barGlow{opacity:1}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;position:relative;z-index:1}
+.tb{position:relative;z-index:1;background:rgba(255,255,255,.045);color:#cdf7e2;
+  border:1px solid rgba(120,255,190,.16);border-radius:10px;padding:7px 10px;
+  font:inherit;font-size:10.5px;letter-spacing:.05em;cursor:pointer;white-space:nowrap;
+  transition:box-shadow .3s,border-color .3s,color .3s,background .3s,transform .25s}
+.tb:hover:not(:disabled){color:#eafff3;background:rgba(46,213,115,.13);border-color:rgba(46,213,115,.62);
+  transform:translateY(-1px);box-shadow:0 0 14px rgba(46,213,115,.55)}
+.tb:disabled{opacity:.28;cursor:not-allowed}
+.tb.bl:hover{color:#e6f3ff;background:rgba(30,144,255,.14);border-color:rgba(30,144,255,.65);box-shadow:0 0 14px rgba(30,144,255,.55)}
+.tb.or:hover{color:#fff2dd;background:rgba(255,165,2,.14);border-color:rgba(255,165,2,.65);box-shadow:0 0 14px rgba(255,165,2,.55)}
+.tb.pk:hover{color:#ffe6e9;background:rgba(255,71,87,.14);border-color:rgba(255,71,87,.6);box-shadow:0 0 14px rgba(255,71,87,.5)}
+.tb.pu:hover{color:#f0e6ff;background:rgba(165,94,234,.16);border-color:rgba(165,94,234,.7);box-shadow:0 0 14px rgba(165,94,234,.55)}
+.sepv{width:1px;height:18px;background:rgba(120,255,190,.16);margin:0 2px;position:relative;z-index:1}
+#q{position:relative;z-index:1;background:rgba(0,0,0,.32);border:1px solid rgba(120,255,190,.18);
+  border-radius:10px;padding:7px 11px;color:#eafff3;font:inherit;font-size:10.5px;
+  width:150px;outline:none;transition:.3s}
+#q::placeholder{color:rgba(160,235,200,.35)}
+#q:focus{border-color:rgba(46,213,115,.7);width:210px;box-shadow:0 0 16px rgba(46,213,115,.5)}
+#sug{position:fixed;z-index:21;max-height:44vh;overflow:auto;min-width:280px;display:none;
+  background:rgba(10,16,14,.94);backdrop-filter:blur(20px);border:1px solid rgba(120,255,190,.2);
+  border-radius:12px;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.si{padding:8px 11px;border-radius:8px;cursor:pointer;font-size:11.5px;color:#cdf7e2;transition:.16s}
+.si:hover{background:rgba(46,213,115,.16);color:#fff}
+.si small{display:block;color:rgba(150,220,190,.45);font-size:9.5px;margin-top:3px}
+.si b{color:#ffd88a}
+
+#hud{position:fixed;left:22px;z-index:6;font-size:11px;letter-spacing:.14em;line-height:2}
+#hud .tag{color:rgba(160,255,205,.34);font-size:9px;letter-spacing:.3em;display:block;margin-bottom:3px;pointer-events:none}
+#hud .lv{color:#3ef58d;text-shadow:0 0 6px rgba(62,245,141,.9),0 0 18px rgba(62,245,141,.5)}
+#hud .lv.jump{cursor:pointer;transition:color .25s,text-shadow .25s}
+#hud .lv.jump:hover{color:#eafff3;text-shadow:0 0 8px #fff,0 0 24px rgba(62,245,141,1)}
+#hud .sep{color:rgba(62,245,141,.3);margin:0 7px;pointer-events:none}
+#hud .cur{color:#eafff3;text-shadow:0 0 8px #fff,0 0 22px rgba(62,245,141,.9);cursor:default}
+#hint{position:fixed;bottom:16px;right:22px;z-index:5;pointer-events:none;text-align:right;
+  font-size:9px;letter-spacing:.12em;line-height:1.95;color:rgba(140,220,180,.28)}
+#mode{position:fixed;bottom:16px;left:22px;z-index:5;pointer-events:none;font-size:9px;
+  letter-spacing:.18em;color:rgba(140,220,180,.26)}
+
+/* ===== 汎用オーバーレイ ===== */
+#ov{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
+  background:rgba(2,4,3,.72);backdrop-filter:blur(8px);padding:22px}
+#ovBox{width:100%;max-width:620px;background:rgba(12,18,16,.96);border:1px solid rgba(120,255,190,.2);
+  border-radius:18px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.75)}
+#ovBox h3{color:#eafff3;font-size:13px;letter-spacing:.18em;margin-bottom:6px}
+#ovBox p{color:rgba(160,220,195,.6);font-size:10.5px;line-height:1.9;margin-bottom:14px}
+#ovTa{width:100%;height:210px;background:rgba(0,0,0,.45);color:#cdf7e2;border:1px solid rgba(120,255,190,.18);
+  border-radius:12px;padding:13px;font:inherit;font-size:11px;line-height:1.7;outline:none;resize:vertical}
+.ovA{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+#toast{position:fixed;bottom:58px;left:50%;transform:translateX(-50%);z-index:60;padding:10px 20px;
+  border-radius:22px;font-size:11px;display:none;background:rgba(10,16,14,.95);
+  border:1px solid rgba(46,213,115,.5);color:#8affc4;box-shadow:0 0 26px rgba(46,213,115,.32)}
+
+/* ===== フルスクリーンパネル（演習／編集／問題追加） ===== */
+.panel{position:fixed;inset:0;z-index:35;display:none;overflow-y:auto;padding:62px 22px 60px;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(58,86,76,.55),rgba(16,24,21,.86) 60%,rgba(10,15,13,.93));
+  backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
+.panel.on{display:block;animation:pin .42s cubic-bezier(.2,.9,.25,1)}
+@keyframes pin{from{opacity:0;transform:scale(.985) translateY(14px)}to{opacity:1;transform:none}}
+.pw{max-width:880px;margin:0 auto}
+.ptop{position:fixed;top:16px;left:0;right:0;z-index:36;display:flex;gap:8px;
+  padding:0 22px;pointer-events:none}
+.ptop .tb{pointer-events:auto}
+.ptop .rt{margin-left:auto;display:flex;gap:8px}
+.bigT{font-family:"Hiragino Sans",system-ui,sans-serif;font-size:40px;font-weight:800;line-height:1.2;
+  color:#fff;margin-bottom:6px;
+  text-shadow:0 0 12px rgba(255,255,255,.85),0 0 38px rgba(150,255,205,.75),0 0 90px rgba(46,213,115,.5)}
+.subT{font-size:10px;letter-spacing:.18em;color:rgba(180,240,215,.55);margin-bottom:22px}
+.card{background:rgba(255,255,255,.055);border:1px solid rgba(160,255,210,.16);border-radius:16px;
+  padding:17px;margin-bottom:13px;backdrop-filter:blur(10px)}
+.ch{font-size:10.5px;letter-spacing:.2em;color:rgba(170,240,210,.62);margin-bottom:11px;display:flex;align-items:center;gap:8px}
+.ch i{width:6px;height:6px;border-radius:50%;background:#2ed573;box-shadow:0 0 10px #2ed573}
+.ch i.b{background:#1e90ff;box-shadow:0 0 10px #1e90ff}
+.ch i.o{background:#ffa502;box-shadow:0 0 10px #ffa502}
+.ch i.p{background:#a55eea;box-shadow:0 0 10px #a55eea}
+.body{font-family:"Hiragino Sans",system-ui,sans-serif;font-size:13.5px;line-height:2;
+  color:rgba(232,255,244,.9);white-space:pre-wrap}
+.ta,.inp{width:100%;background:rgba(0,0,0,.32);border:1px solid rgba(120,255,190,.16);
+  border-radius:11px;padding:12px;color:#e9fff5;font-family:"Hiragino Sans",system-ui,sans-serif;
+  font-size:13px;line-height:1.9;outline:none;transition:.25s}
+.ta{min-height:110px;resize:vertical}
+.inp{padding:10px 12px}
+.ta:focus,.inp:focus{border-color:rgba(30,144,255,.6);box-shadow:0 0 18px rgba(30,144,255,.22)}
+.mrow{display:flex;gap:8px;margin-bottom:15px;flex-wrap:wrap}
+.mbtn{background:rgba(255,255,255,.05);border:1px solid rgba(160,255,210,.18);color:#cdf7e2;
+  border-radius:20px;padding:8px 15px;font:inherit;font-size:10.5px;letter-spacing:.08em;cursor:pointer;transition:.26s}
+.mbtn:hover{border-color:rgba(46,213,115,.6);box-shadow:0 0 14px rgba(46,213,115,.4)}
+.mbtn.on{background:rgba(46,213,115,.18);border-color:rgba(46,213,115,.8);color:#fff;box-shadow:0 0 18px rgba(46,213,115,.55)}
+.mbtn.b{background:rgba(30,144,255,.14);border-color:rgba(30,144,255,.5);color:#bfe2ff}
+.mbtn.b:hover{background:rgba(30,144,255,.26);color:#fff;box-shadow:0 0 16px rgba(30,144,255,.6)}
+.mbtn.d{color:#ff9aa3;border-color:rgba(255,71,87,.4)}
+.mbtn.d:hover{background:rgba(255,71,87,.16);box-shadow:0 0 14px rgba(255,71,87,.45)}
+
+/* 問題一覧の行 */
+.qrow{display:flex;align-items:center;gap:12px;padding:13px 15px;margin-bottom:9px;border-radius:13px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(160,255,210,.13);transition:.26s}
+.qrow:hover{border-color:rgba(46,213,115,.42);box-shadow:0 0 16px rgba(46,213,115,.15)}
+.qrow .qtx{flex:1;font-family:"Hiragino Sans",system-ui,sans-serif;font-size:13px;line-height:1.75;color:#eafff3}
+.no{font-family:"SF Mono",monospace;font-size:10px;color:#ffa502;white-space:nowrap;text-shadow:0 0 10px rgba(255,165,2,.7)}
+.gobtn{flex:none;background:rgba(46,213,115,.12);border:1px solid rgba(46,213,115,.45);color:#8affc4;
+  border-radius:20px;padding:8px 16px;font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap;transition:.26s}
+.gobtn:hover{background:rgba(46,213,115,.25);color:#fff;border-color:rgba(46,213,115,.9);
+  box-shadow:0 0 16px rgba(46,213,115,.6);transform:translateX(2px)}
+
+/* 演習 */
+.pgbar{height:3px;background:rgba(255,255,255,.09);border-radius:3px;overflow:hidden;margin-bottom:15px}
+.pgfill{height:100%;background:linear-gradient(90deg,#2ed573,#1e90ff);box-shadow:0 0 14px rgba(46,213,115,.7);
+  transition:width .5s cubic-bezier(.2,.9,.25,1)}
+#slideWrap{position:relative;overflow:hidden}
+.slide{animation:none}
+.slide.down{animation:sdown .46s cubic-bezier(.22,.9,.25,1)}
+.slide.up{animation:sup .46s cubic-bezier(.22,.9,.25,1)}
+@keyframes sdown{from{opacity:0;transform:translateY(46px)}to{opacity:1;transform:none}}
+@keyframes sup{from{opacity:0;transform:translateY(-46px)}to{opacity:1;transform:none}}
+.qtext{font-family:"Hiragino Sans",system-ui,sans-serif;font-size:15.5px;font-weight:600;
+  line-height:1.85;color:#f2fff8;margin-bottom:16px}
+/* 演習中の見出し：答えになる単語は出さず、分類だけを表示 */
+.bigT.catT{font-size:20px;font-weight:700;line-height:1.5;letter-spacing:.02em;
+  color:rgba(214,255,236,.92);
+  text-shadow:0 0 10px rgba(150,255,205,.45),0 0 34px rgba(46,213,115,.3)}
+.bigT.catT .cs{margin:0 10px;color:rgba(46,213,115,.5);font-weight:400;text-shadow:none}
+.wtag{margin-left:12px;padding:3px 10px;border-radius:20px;font-family:"Hiragino Sans",system-ui,sans-serif;
+  font-size:11px;font-weight:600;letter-spacing:.02em;vertical-align:middle;
+  background:rgba(255,255,255,.08);border:1px solid rgba(160,255,210,.28);color:#eafff3;text-shadow:none}
+.opt{display:block;width:100%;text-align:left;padding:12px 15px;margin-bottom:8px;border-radius:11px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(160,255,210,.14);color:#e5fff2;
+  font-family:"Hiragino Sans",system-ui,sans-serif;font-size:13px;line-height:1.65;cursor:pointer;transition:.22s}
+.opt:hover:not(:disabled){border-color:rgba(46,213,115,.6);transform:translateX(4px);box-shadow:0 0 16px rgba(46,213,115,.25)}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:#2ed573;background:rgba(46,213,115,.16);box-shadow:0 0 20px rgba(46,213,115,.35)}
+.opt.ng{border-color:#ff4757;background:rgba(255,71,87,.14);box-shadow:0 0 20px rgba(255,71,87,.3)}
+.opt.hint{border-color:rgba(255,165,2,.75);background:rgba(255,165,2,.12)}
+.vd{font-size:12.5px;font-weight:700;letter-spacing:.08em;margin:12px 0 9px}
+.vd.k{color:#5cffa8;text-shadow:0 0 12px rgba(46,213,115,.8)}
+.vd.x{color:#ff8b95;text-shadow:0 0 12px rgba(255,71,87,.7)}
+.expl{background:rgba(46,213,115,.07);border:1px solid rgba(46,213,115,.25);border-radius:11px;padding:14px;
+  font-family:"Hiragino Sans",system-ui,sans-serif;font-size:12.5px;line-height:2;color:rgba(228,255,242,.9)}
+.empty{color:rgba(170,230,205,.45);font-size:12px;padding:20px;text-align:center;line-height:1.9}
+
+/* 問題エディタ */
+.qed{border:1px solid rgba(120,255,190,.14);border-radius:14px;padding:15px;margin-bottom:11px;
+  background:rgba(0,0,0,.18)}
+.qed .lbl{font-size:9.5px;letter-spacing:.16em;color:rgba(170,240,210,.5);margin:10px 0 5px;display:block}
+.optline{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.optline .rd{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid rgba(160,255,210,.28);
+  background:rgba(255,255,255,.04);color:#cdf7e2;font:inherit;font-size:10px;cursor:pointer;transition:.22s}
+.optline .rd.on{background:rgba(46,213,115,.3);border-color:#2ed573;color:#fff;box-shadow:0 0 14px rgba(46,213,115,.7)}
+.navrow{display:flex;flex-wrap:wrap;gap:9px}
+.navbtn{background:rgba(255,255,255,.045);border:1px solid rgba(160,255,210,.16);color:#dffaf0;
+  border-radius:12px;padding:12px 17px;font-family:"Hiragino Sans",system-ui,sans-serif;font-size:13.5px;
+  cursor:pointer;transition:.26s}
+.navbtn:hover{background:rgba(46,213,115,.15);border-color:rgba(46,213,115,.65);color:#fff;
+  box-shadow:0 0 18px rgba(46,213,115,.45);transform:translateY(-2px)}
+.wordblk{border-left:2px solid rgba(46,213,115,.4);padding-left:14px;margin-bottom:22px}
+.wordttl{font-family:"Hiragino Sans",system-ui,sans-serif;font-size:16px;font-weight:700;color:#fff;
+  margin-bottom:4px;text-shadow:0 0 14px rgba(46,213,115,.5)}
+.wordsub{font-size:9.5px;letter-spacing:.14em;color:rgba(170,240,210,.45);margin-bottom:11px}
+::-webkit-scrollbar{width:9px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(46,213,115,.25);border-radius:5px}
+
+/* ===== ログイン画面 ===== */
+#auth{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:22px;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(40,70,60,.5),rgba(8,12,10,.94) 60%,rgba(6,8,7,.98));
+  backdrop-filter:blur(10px)}
+#authBox{width:100%;max-width:400px;background:rgba(12,18,16,.9);border:1px solid rgba(120,255,190,.2);
+  border-radius:20px;padding:30px 26px;box-shadow:0 30px 90px rgba(0,0,0,.8),0 0 50px rgba(46,213,115,.12)}
+#authBox .ttl{font-family:"Hiragino Sans",system-ui,sans-serif;font-size:23px;font-weight:800;color:#fff;
+  margin-bottom:5px;text-shadow:0 0 14px rgba(255,255,255,.6),0 0 40px rgba(46,213,115,.6)}
+#authBox .sub{font-size:9.5px;letter-spacing:.24em;color:rgba(160,240,205,.45);margin-bottom:24px}
+.afield{margin-bottom:13px}
+.afield label{display:block;font-size:9.5px;letter-spacing:.16em;color:rgba(170,240,210,.5);margin-bottom:6px}
+.ainp{width:100%;background:rgba(0,0,0,.4);border:1px solid rgba(120,255,190,.18);border-radius:11px;
+  padding:12px 13px;color:#eafff3;font:inherit;font-size:13px;outline:none;transition:.25s}
+.ainp:focus{border-color:rgba(46,213,115,.7);box-shadow:0 0 18px rgba(46,213,115,.3)}
+.pwrap{position:relative}
+.pwrap .ainp{padding-right:62px}
+.peye{position:absolute;right:7px;top:50%;transform:translateY(-50%);
+  background:rgba(255,255,255,.06);border:1px solid rgba(160,255,210,.2);color:#a9e8cd;
+  border-radius:8px;padding:6px 9px;font:inherit;font-size:9.5px;cursor:pointer;transition:.24s}
+.peye:hover{background:rgba(46,213,115,.2);color:#fff;box-shadow:0 0 12px rgba(46,213,115,.5)}
+.abtn{width:100%;margin-top:8px;background:rgba(46,213,115,.16);border:1px solid rgba(46,213,115,.55);
+  color:#c8ffe4;border-radius:12px;padding:13px;font:inherit;font-size:12px;letter-spacing:.1em;
+  cursor:pointer;transition:.28s}
+.abtn:hover:not(:disabled){background:rgba(46,213,115,.3);color:#fff;box-shadow:0 0 22px rgba(46,213,115,.6)}
+.abtn:disabled{opacity:.4;cursor:not-allowed}
+.abtn.ghost{background:rgba(255,255,255,.04);border-color:rgba(160,255,210,.18);color:#a9e8cd;margin-top:9px}
+.abtn.ghost:hover{background:rgba(255,255,255,.09);color:#fff;box-shadow:0 0 16px rgba(46,213,115,.3)}
+#authMsg{font-size:11px;line-height:1.8;margin-top:14px;padding:11px;border-radius:10px;display:none;
+  font-family:"Hiragino Sans",system-ui,sans-serif}
+#authMsg.err{display:block;background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.4);color:#ffb3ba}
+#authMsg.ok{display:block;background:rgba(46,213,115,.1);border:1px solid rgba(46,213,115,.4);color:#9dffcb}
+.atabs{display:flex;gap:7px;margin-bottom:20px}
+.atab{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(160,255,210,.14);color:#a9e8cd;
+  border-radius:10px;padding:9px;font:inherit;font-size:10.5px;letter-spacing:.08em;cursor:pointer;transition:.26s}
+.atab.on{background:rgba(46,213,115,.2);border-color:rgba(46,213,115,.75);color:#fff;box-shadow:0 0 16px rgba(46,213,115,.5)}
+#who{position:fixed;top:auto;right:22px;z-index:6;font-size:9px;letter-spacing:.12em;
+  color:rgba(140,220,180,.4);display:flex;align-items:center;gap:9px}
+#who b{color:rgba(180,245,215,.75);font-weight:400}
+#logout{background:rgba(255,255,255,.04);border:1px solid rgba(255,71,87,.3);color:#ff9aa3;
+  border-radius:9px;padding:5px 10px;font:inherit;font-size:9px;cursor:pointer;transition:.25s}
+#logout:hover{background:rgba(255,71,87,.15);box-shadow:0 0 12px rgba(255,71,87,.4)}
+#syncing{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:6;font-size:9px;
+  letter-spacing:.14em;color:rgba(46,213,115,.5);display:none}
+</style>
+
+<canvas id="c"></canvas>
+<div id="auth"><div id="authBox">
+  <div class="ttl">FE 学習マップ</div>
+  <div class="sub">SIGN IN TO CONTINUE</div>
+  <div class="atabs">
+    <button class="atab on" id="tabIn">ログイン</button>
+    <button class="atab" id="tabUp">新規登録</button>
+  </div>
+  <div class="afield"><label>メールアドレス</label>
+    <input class="ainp" id="aEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+  <div class="afield"><label>パスワード（6文字以上）</label>
+    <div class="pwrap">
+      <input class="ainp" id="aPass" type="password" autocomplete="current-password" placeholder="••••••••">
+      <button class="peye" id="aEye" type="button" title="パスワードを表示">表示</button>
+    </div></div>
+  <button class="abtn" id="aGo">ログイン</button>
+  <button class="abtn ghost" id="aGuest">ログインせずに使う（この端末だけに保存）</button>
+  <div id="authMsg"></div>
+</div></div>
+<div id="who"></div>
+<div id="syncing">SYNCING…</div>
+<div id="bar">
+  <div id="barGlow"></div>
+  <div class="grp"><button class="tb" id="bUndo">↶ 戻る</button><button class="tb" id="bRedo">↷ 進む</button></div>
+  <div class="sepv"></div>
+  <div class="grp"><input id="q" placeholder="検索…" autocomplete="off"></div>
+  <div class="sepv"></div>
+  <div class="grp"><button class="tb or" id="bImp">JSON読込</button><button class="tb or" id="bExp">JSON書出</button></div>
+  <div class="grp"><button class="tb pu" id="bMd">MD書出</button><button class="tb bl" id="bQAdd">問題追加</button>
+    <button class="tb" id="bTidy">ノード整理</button></div>
+  <div class="grp"><button class="tb pk" id="bUp">↑ 上の階層</button>
+    <button class="tb pu" id="bHelp">? ヘルプ</button></div>
+</div>
+<div id="sug"></div><div id="hud"></div><div id="mode"></div>
+<div id="hint">左クリック — ダイブ／中心 — 戻る　　ドラッグ — ノード移動<br>
+右クリック（ノード）— 削除　　右クリック（空白）— ノード追加　　ホイール — ズーム</div>
+
+<div id="ov"><div id="ovBox">
+  <h3 id="ovT"></h3><p id="ovP"></p>
+  <textarea id="ovTa" spellcheck="false"></textarea>
+  <div class="ovA"><button class="tb" id="ovCancel">閉じる</button><button class="tb bl" id="ovOk">実行</button></div>
+</div></div>
+
+<div class="panel" id="pnl">
+  <div class="ptop" id="pnlTop"></div>
+  <div class="pw" id="pnlInner"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+function N(id,label,hover,a,b){
+  const children=Array.isArray(a)?a:[];
+  const note=(typeof a==='string'?a:b)||'';
+  return {id,label,hoverText:hover||'',type:'default',children,officialNote:note};
+}
+const SEED_TAX=[
+ N('tech','テクノロジ系','コンピュータの内部・アルゴリズム・ネットワーク・セキュリティなど「技術そのもの」を扱う、全分野の土台。',[
+  N('t_base','基礎理論・アルゴリズム','数値表現やデータ構造など、計算の仕組みの根っこ。',[
+   N('t_num','数値表現','コンピュータが数をどう表すかを扱う。',[
+    N('l_binary','2進数','0と1だけで数を表す方法。',
+     '定義:0と1の2種類だけで数値を表す表記法。\n理由:回路は電圧のON/OFFという2状態しか安定して区別できないため。\n具体例:10進数の5は101。桁の重みは右から1,2,4,8と2倍ずつ。\n対比:16進数は2進数4桁を1桁で表せるため、人間が読みやすくする目的で使う。'),
+    N('l_float','浮動小数点数','小数を仮数×基数^指数で表す方式。',
+     '定義:実数aを a=f×r^e と表す。fが仮数、rが基数、eが指数。\n理由:限られたビット数で極大から極小まで広い範囲を表すため。\n注意:桁数に限りがあるため丸め誤差・情報落ち・桁落ちが生じる。\n対比:固定小数点数は高速だが表現範囲が狭い。')]),
+   N('t_ds','データ構造','データをどう並べて保持するかの型。',[
+    N('l_stack','スタックとキュー','取り出す順序が正反対の基本構造。',
+     '定義:スタックは後入れ先出し(LIFO)、キューは先入れ先出し(FIFO)。\n理由:「直前に戻りたい」と「並んだ順に処理したい」で要求が分かれるため。\n具体例:スタック=関数の戻り先管理、Undo。キュー=印刷ジョブ。\n対比:スタックの説明にFIFOと書く誤答が頻出。順序が逆である点が最重要。'),
+    N('l_tree','木構造','階層関係を親子で表す構造。',
+     '定義:節と枝で階層を表す。2分木は各節の子が最大2つ。\n理由:探索の効率化や、階層情報をそのまま表現するため。\n注意:「全ての節が必ず2つの子を持つ」は誤り。正しくは最大2つ。\n対比:線形リストは1本道、木は枝分かれする。')]),
+   N('t_algo','アルゴリズム','問題を解く手順そのもの。',[
+    N('l_sort','ソートアルゴリズム','データを並べ替える手順。',
+     '定義:バブルソートは隣接要素を比較し逆順なら交換を繰り返す方式。\n理由:単純で計算量を学ぶ入口になるため。\n具体例:2,7,3,5…では7と3の組で最初の交換が起きる。\n対比:クイックソートやマージソートは高速だが手順が複雑。'),
+    N('l_search','探索アルゴリズム','目的のデータを見つける手順。',
+     '定義:線形探索は先頭から順に、2分探索は整列済みデータを半分ずつ絞る。\n理由:データ量が増えるほど絞り込み型が圧倒的に有利になるため。\n前提:2分探索は「整列済み」が必須条件。\n対比:方程式の2分法も同じ「区間を半分に狭める」発想。')])]),
+  N('t_comp','コンピュータ構成要素','CPU・メモリ・システム構成などハードウェアの仕組み。',[
+   N('t_cpu','プロセッサ','CPUの動作原理と高速化技術。',[
+    N('l_cache','キャッシュメモリ','CPUと主記憶の速度差を埋める高速メモリ。',
+     '定義:CPUと主記憶の間に置く小容量高速メモリ。\n理由:CPUに主記憶が追いつかないため、よく使うデータを手元に置く。\n方式:ライトスルー=キャッシュと主記憶に同時書込(安全・低速)。ライトバック=キャッシュのみ書き、追出し時に主記憶更新(高速・複雑)。\n対比:「同時に書く」がライトスルー。方式名と説明の入替が頻出。'),
+    N('l_int','割込み','実行中の処理を中断し別処理へ移る仕組み。',
+     '定義:内部割込みはCPU内部の要因、外部割込みは外部の要因で発生。\n理由:予期しない事象や入出力完了に即応するため。\n具体例:外部=入出力終了・電源異常・タイマ。内部=ゼロ除算・ページフォールト・システムコール。\n対比:ページフォールトは内部割込み。外部と誤答しやすい。')]),
+   N('t_sys','システム構成','信頼性や性能のためのシステムの組み方。',[
+    N('l_dup','システムの信頼性構成','2系統でシステムを組む方式。',
+     '定義:デュプレックスは現用系と待機系を持ち、待機系は通常バッチ処理。デュアルは2系統で同処理を同時実行し結果を照合。\n理由:障害時にサービスを止めないため。\n対比:デュアルは高コスト高信頼、デュプレックスは待機系を別用途に使え経済的。'),
+    N('l_perf','性能指標','システムの速さを測る指標。',
+     '定義:レスポンスタイムは要求終了から最初の応答が出始めるまで。ターンアラウンドタイムは投入から全結果を得るまで。\n理由:利用者の体感と処理全体の効率は別物だから。\n対比:「最初の応答まで」がレスポンス、「全部終わるまで」がターンアラウンド。')])]),
+  N('t_db','データベース','データを整理して保存・検索する仕組み。',[
+   N('t_dbd','データベース設計','表の作り方・整理の仕方。',[
+    N('l_norm','正規化','重複や矛盾をなくすよう表を分割する設計手法。',
+     '定義:関数従属関係に基づき、1つの表を複数の表へ分割していく手法。\n理由:重複があると更新漏れによる矛盾(更新時異常)が起きるため。\n段階:第1=繰返し項目の排除。第2=部分関数従属の解消。第3=推移的関数従属の解消。\n具体例:受注表から商品名・単価を商品表に分けるのは第3正規化。'),
+    N('l_er','E-R図','実体と関連でデータ構造を表す図。',
+     '定義:実体(エンティティ)と関連(リレーションシップ)でデータ構造を視覚化する図。\n理由:設計段階で認識を合わせ、表構成を決める土台にするため。\n具体例:「顧客」と「注文」を1対多で結ぶ。\n対比:UMLクラス図と似るが、E-R図はデータ構造に特化。')]),
+   N('t_dbo','データ操作','データの取り出し方と整合性の保ち方。',[
+    N('l_sql','SQL基礎','データベースを操作する言語。',
+     '定義:SELECT・FROM・WHEREを基本形とする操作言語。\n重要語:GROUP BYは値ごとにグループ化、CASE WHENは条件で値を出し分け、副問合せは括弧内の結果を条件に使う。\n注意:GROUP BYに複数列を指定するとグループ数は「値の組合せの種類数」。\n対比:ビューはSELECT結果に名前を付けた仮想表で実データを持たない。'),
+    N('l_tx','トランザクション管理','処理のまとまりを安全に確定させる仕組み。',
+     '定義:一連の処理を全部成功か全部取消にする単位。ACID特性を持つ。\n復旧:ロールバックは処理前へ戻す。ロールフォワードはログで再現しコミット済み更新を復元。\n対比:障害時、コミット済みはロールフォワード、未コミットはロールバックの対象。')])]),
+  N('t_nw','ネットワーク','コンピュータ同士をつなげて通信する仕組み。',[
+   N('t_nwa','ネットワーク方式','通信の階層構造と接続形態。',[
+    N('l_osi','OSI参照モデル','通信機能を階層に分けたモデル。',
+     '定義:通信機能を7階層に分けたモデル。\n理由:層を分けることで、ある層の変更が他層に影響しないようにするため。\n具体例:リピータ=物理層、スイッチ=データリンク層、ルータ=ネットワーク層。\n対比:TCP/IPは実用上4階層にまとめたモデル。'),
+    N('l_csma','アクセス制御方式','回線共有時の交通整理。',
+     '定義:CSMA/CDは有線で衝突を検出して再送、CSMA/CAは無線で衝突を回避する方式。\n理由:1本の通信路を複数が共有すると衝突が起きるため。\n対比:順番を決めず送信を始めるのがCSMA系。トークンリングは送信権を持つ機器だけが送るため衝突が起きない。')]),
+   N('t_nwp','通信プロトコル','アドレスと名前解決の仕組み。',[
+    N('l_napt','NAT / NAPT','私設と公開のアドレスを変換する仕組み。',
+     '定義:NAPTはIPアドレスに加えポート番号も変換し、複数端末で1つのグローバルIPを共有する仕組み。\n理由:グローバルIPの数が限られているため。\n対比:NATは基本1対1、ポートまで使い多対1にするのがNAPT(IPマスカレード)。'),
+    N('l_dns','DNS','ドメイン名とIPアドレスを対応づける仕組み。',
+     '定義:ドメイン名をIPアドレスへ変換する名前解決の仕組み。\n攻撃:キャッシュポイズニングは偽の対応情報を覚えさせる攻撃。DNS水責め攻撃は存在しないサブドメインへの大量問合せで負荷をかける攻撃。\n対比:水責め攻撃の最終標的は問合せが集中する「権威DNSサーバ」。'),
+    N('l_sdn','SDN / OpenFlow','ネットワークをソフトウェアで制御する技術。',
+     '定義:ネットワーク制御機能とデータ転送機能を論理的に分離し、コントローラで一元管理する考え方がSDN。それを実現する代表的規格がOpenFlow。\n理由:機器ごとの個別設定をやめ、構成変更を柔軟かつ迅速に行うため。\n対比:SNMPは機器の状態を監視・管理するプロトコルであり、転送制御を行うOpenFlowとは目的が異なる。')])]),
+  N('t_sec','セキュリティ','攻撃・防御・運用の考え方。FE最重要領域。',[
+   N('t_s1','情報セキュリティの概要','守るべきものの定義。',[
+    N('l_cia','CIAの3要素','情報セキュリティが守る3つの性質。',
+     '定義:機密性(認可された者だけがアクセスできる)・完全性(改ざんや欠落がなく正確)・可用性(必要なときに使える)。\n理由:性質を分けることで、どの対策がどのリスクに効くか整理できるため。\n具体例:暗号化=機密性、署名やハッシュ=完全性、冗長化やバックアップ=可用性。\n対比:可用性を「許可した人が見られること」と覚えると機密性と混同する。軸は「必要なときに止まらず使えるか」。DDoSは可用性だけを狙う典型。')]),
+   N('t_s2','マルウェア','悪意あるソフトウェアの種類。',[
+    N('l_mal','マルウェアの種類','悪意あるソフトウェア全般とその分類。',
+     '定義:マルウェアは悪意あるソフトウェアの総称。ウイルスはその一分類にすぎない。\n分類軸:「自己増殖するか」「宿主が必要か」の2軸。\n具体例:ウイルス=寄生して増殖。ワーム=単独で自己増殖し感染力最強。トロイの木馬=偽装侵入するが自己増殖しない。ランサムウェア=暗号化して金銭要求。\n対比:「マルウェア⊃ウイルス」が正しい包含関係。')]),
+   N('t_s3','サイバー攻撃','攻撃の手口。',[
+    N('l_sqli','SQLインジェクション','入力欄から不正なSQLを注入する攻撃。',
+     '定義:入力値がSQL文の一部として解釈されることを悪用しDBを不正操作する攻撃。\n理由:入力値を文字列連結でSQLに組み込む実装が、命令と値の区別を失わせるため。\n対策:プレースホルダ(バインド変数)で必ず「値」として扱わせる。\n対比:HTTPS化やポート閉塞では防げない。'),
+    N('l_xss','クロスサイトスクリプティング','訪問者のブラウザ上でスクリプトを実行させる攻撃。',
+     '定義:Webページに不正なスクリプトを埋め込み、閲覧者のブラウザで実行させる攻撃。\n対策:出力時のエスケープ処理。\n対比:SQLインジェクションの標的はサーバ側DB、XSSは訪問者のブラウザ。'),
+    N('l_dos','DoS / DDoS','大量の負荷でサービスを止める攻撃。',
+     '定義:大量の要求でサービス提供を不能にする攻撃。多数の機器から一斉に行うのがDDoS。\n理由:情報を盗まずとも停止だけで大きな損害を与えられるため。\n対比:CIAのうち可用性だけを直接狙う。機密性・完全性は損なわれない。')]),
+   N('t_s4','暗号技術','情報を守る暗号の仕組み。',[
+    N('l_crypto','共通鍵暗号と公開鍵暗号','暗号方式の二大分類と使い分け。',
+     '定義:共通鍵は暗号化と復号に同じ鍵、公開鍵は公開鍵と秘密鍵の対を使う。\n理由:共通鍵は高速だが鍵配送問題を抱え、公開鍵は配送を解決できるが低速。\n具体例:共通鍵=AES、公開鍵=RSA。\n対比:共通鍵は相手ごとに鍵が必要で鍵管理の負担が大きい。'),
+    N('l_hyb','ハイブリッド暗号','2方式の長所を組み合わせた実用方式。',
+     '定義:本文は共通鍵で暗号化し、その共通鍵だけを相手の公開鍵で暗号化して送る方式。\n理由:公開鍵は安全だが遅いため、短い鍵の受渡しにだけ使うのが合理的。\n具体例:HTTPS(TLS)の基本構造。\n対比:改ざん検知や送信者証明はデジタル署名の役割。'),
+    N('l_sign','デジタル署名','送信者の正当性と改ざんの有無を証明する仕組み。',
+     '定義:送信者の秘密鍵でハッシュ値を暗号化して付与し、受信者が送信者の公開鍵で検証する。\n理由:真正性と完全性を同時に保証するため。\n注意:機密性目的なら「相手の公開鍵」、署名目的なら「自分の秘密鍵」で暗号化する。使う鍵が逆。\n対比:署名は内容を秘匿しないため、機密性は別途暗号化で確保する。')]),
+   N('t_s5','利用者認証','本人確認の方法。',[
+    N('l_mfa','多要素認証','複数の異なる種類の証拠で本人確認する方式。',
+     '定義:知識情報・所持情報・生体情報のうち異なる2種類以上を組み合わせる認証。\n理由:同種の証拠を増やしてもまとめて漏えいすれば突破されるため。\n具体例:パスワード+スマホのワンタイムコード。\n対比:パスワードを2つ要求するのは多要素ではない。')]),
+   N('t_s6','PKI(公開鍵基盤)','公開鍵を社会的に信頼して使う仕組み。',[
+    N('l_cert','デジタル証明書とCA','公開鍵の持ち主を第三者が保証する仕組み。',
+     '定義:認証局(CA)が公開鍵と持ち主の対応を保証して発行する電子証明書。\n理由:公開鍵だけでは本当に相手のものか確認できず、なりすましを防げないため。\n役割:登録局(RA)は申請時の本人確認を担当し、発行そのものはCAが行う。\n対比:証明書に秘密鍵は決して含まれない。'),
+    N('l_crl','CRLとOCSP','証明書の失効を確認する2方式。',
+     '定義:CRLは失効した証明書の一覧を配布、OCSPは1件ごとにオンライン問合せ。\n理由:秘密鍵漏えいや退職などで、期限内でも証明書を無効にする必要があるため。\n対比:CRLは事前配布型でオフラインでも確認可、OCSPは都度問合せでリアルタイム性が高い。')]),
+   N('t_s7','情報セキュリティ対策','守るための機器と仕組み。',[
+    N('l_fw','ファイアウォール','通信の可否を境界で制御する仕組み。',
+     '定義:IPアドレスやポート番号に基づき通信を許可・遮断する仕組み。\n理由:不要な通信経路を閉じ攻撃の入口を減らすため。\n限界:中身を見ないため、正規ポートを通る攻撃(SQLインジェクション等)は防げない。\n関連:DMZは公開サーバを内部LANから隔離する区画。'),
+    N('l_waf','WAF','Webアプリへの攻撃を中身を見て防ぐ仕組み。',
+     '定義:Webサイトへのアクセス内容を監視し、攻撃とみなされるパターンを検知して該当アクセスを遮断する仕組み。\n理由:FWでは防げないアプリケーション層の攻撃に対応するため。\n配置:HTTPSでは暗号化されているため、SSL/TLS復号後、Webサーバ直前に置く。\n対比:FWはIP/ポート単位、WAFはHTTPの中身単位。SIEMはログ統合分析、UTMは統合脅威管理。'),
+    N('l_idps','IDS / IPS','不正侵入を検知・防御する仕組み。',
+     '定義:IDSは検知して通知、IPSは検知に加え遮断まで行う。\n理由:侵入した攻撃を内部で早期発見し被害を抑えるため。\n対比:Detection=検知のみ、Prevention=防御まで。頭文字で区別できる。')])]),
+  N('t_dev','開発技術','設計・実装・テストの技法。',[
+   N('t_dsg','設計技法','設計の考え方と表記法。',[
+    N('l_uml','UML','オブジェクト指向の設計を表す統一表記法。',
+     '定義:システムの構造や振る舞いを表す標準的な図の記法。\n主な図:クラス図=静的構造、シーケンス図=相互作用を時系列、状態遷移図=状態変化、ユースケース図=利用者から見た機能。\n対比:「時系列」ならシーケンス図、「状態変化」なら状態遷移図。取り違えが頻出。'),
+    N('l_oop','オブジェクト指向','データと手続きをまとめて部品化する考え方。',
+     '定義:属性とメソッドを1つのオブジェクトにまとめて設計する考え方。\n主要概念:カプセル化=内部を隠す、継承=性質を引き継ぐ、ポリモーフィズム=同じメッセージで異なる動作。\n対比:メッセージとは他のオブジェクトにアクションを起こさせるための働きかけ。')]),
+   N('t_tst','テスト','品質を確認する技法。',[
+    N('l_wb','ホワイトボックステスト','内部構造に着目したテスト。',
+     '定義:内部の分岐や経路に着目し網羅性を確認するテスト。\n網羅基準:命令網羅=全命令、判定条件網羅(分岐網羅)=各判定の真偽の分岐、条件網羅=各条件式の真偽、複数条件網羅=全組合せ。\n対比:ブラックボックスは内部を見ず入出力の仕様で確認する(同値分割・限界値分析)。')])])]),
+
+ N('mgmt','マネジメント系','作ったシステムを「どう開発し、どう運用し続けるか」という進め方の分野。',[
+  N('m_proc','開発プロセス','開発の進め方のモデル。',[
+   N('m_mdl','開発モデル','開発の進め方の型。',[
+    N('l_agile','アジャイル開発','短い反復で小さく作り変化に対応する手法。',
+     '定義:短い反復(イテレーション)で計画・実装・テストを繰り返し、動くソフトを少しずつ育てる手法。\n理由:要求の変化が前提の現代では、最初に全仕様を固める前提が現実に合わないため。\n具体例:XP、スクラム。\n対比:ウォーターフォールは工程を順に進め前工程に戻らない前提。'),
+    N('l_scrum','スクラム','アジャイルの代表的フレームワーク。',
+     '定義:プロダクトオーナー・スクラムマスター・開発者がスプリント単位で開発を進める枠組み。\n重要:プロダクトバックログは優先順位付けした要求一覧で、複数チームでも1プロダクトに1つ。\n用語:レトロスペクティブは振り返り。KPTはKeep(継続)・Problem(問題)・Try(挑戦)で改善点を明確にする手法。\n対比:バックログをチームごとに分けるのは誤り。')])]),
+  N('m_pm','プロジェクトマネジメント','期間・コスト・品質を管理して目標を達成する分野。',[
+   N('m_sch','スケジュール管理','日程と作業順序の管理。',[
+    N('l_pert','アローダイアグラム(PERT)','作業順序と日数から全体日程を求める図。',
+     '定義:作業を矢印、区切りを結合点で表し、全体所要日数とクリティカルパスを求める図。\n理由:どの作業の遅れが全体に響くかを可視化し重点管理するため。\n計算:各経路の日数を合計し、最長の経路が全体所要日数。\n注意:破線はダミー作業で所要0だが順序関係を示す。'),
+    N('l_base','ベースライン','測定と管理のために確定した参照基準。',
+     '定義:管理されたスコープ・成果物・スケジュール・コストを評価するために照らし合わせる参照基準。\n理由:基準がなければ「遅れているか」「超過しているか」を判断できないため。\n対比:WBSは作業の分解構造、EVMは出来高による評価手法であり、基準そのものを指すのがベースライン。')]),
+   N('m_cst','コスト・進捗管理','費用と進捗を数値で管理する。',[
+    N('l_evm','EVM','出来高で進捗とコストを同時評価する手法。',
+     '定義:計画価値(PV)・出来高(EV)・実コスト(AC)で進捗とコストを定量評価する手法。\n理由:「進んでいるが予算超過」という状態を共通尺度で把握するため。\n対比:ベースラインは評価の基準そのもの、EVMはそれと比較する手法。')])]),
+  N('m_sm','サービスマネジメント','稼働後のシステムを安定提供し続ける分野。',[
+   N('m_ops','サービス運用','日々の運用と障害対応。',[
+    N('l_inc','インシデント管理','サービス中断を素早く復旧させる活動。',
+     '定義:計画外の中断や品質低下に対し、可能な限り迅速に通常サービスへ復旧させる活動。\n理由:利用者への影響時間の最小化が最優先だから。\n対比:問題管理は根本原因を突き止め再発を防ぐ活動。復旧優先か原因究明優先かで区別する。'),
+    N('l_sla','SLA','サービス品質を利用者と合意した文書。',
+     '定義:稼働率や応答時間などの品質水準を提供者と利用者で合意した文書。\n理由:期待値を数値で明文化し認識のずれを防ぐため。\n対比:SLMはSLAを維持・改善するために継続的に管理する活動。')]),
+   N('m_bc','事業継続','障害・災害時に事業を守る。',[
+    N('l_bcp','BCP(事業継続計画)','事業の中断に備えた復旧手順の計画。',
+     '定義:事業の中断・阻害に対応し、事業を復旧・再開し、一定のレベルに回復するよう組織を導く手順を文書化したもの。\n理由:被害を防ぎきれない前提で「止まった後どう戻すか」を事前に決めるため。\n指標:RTO=いつまでに復旧するか、RPO=どの時点のデータまで戻すか。\n対比:BSCは戦略評価、BPMは業務改善、BPOは外部委託。略語の取り違えに注意。')])]),
+  N('m_aud','システム監査','システムが適切に運用されているかを第三者が点検する分野。',[
+   N('m_do','監査の実施','監査人の立場と手続。',[
+    N('l_audr','システム監査人の独立性','監査の信頼性を支える最重要条件。',
+     '定義:監査対象から独立した立場の者が監査を行うこと(外観上・精神上の独立性)。\n理由:当事者が自らを監査すれば評価が甘くなり監査の意味が失われるため。\n具体例:情報システム部が開発し経理部が運用するシステムは、そのどちらにも所属しない者が監査する。\n対比:「効率のため対象部門の要員を充てる」は独立性を損なうため誤り。')])])]),
+
+ N('strat','ストラテジ系','「何のためにシステムを作るのか」という経営・戦略・法務の分野。得点源にしやすい領域。',[
+  N('s_corp','企業活動・会計','企業の組織と数字の見方。',[
+   N('s_org','経営組織','組織の形と意思決定の仕組み。',[
+    N('l_org','組織形態','企業の組織の代表的な型。',
+     '定義:職能別=機能で分ける。事業部制=製品や地域で独立採算。マトリックス=機能軸と事業軸の両方に所属。カンパニー制=社内に独立した会社組織を設ける。プロジェクト組織=特定目的で一時編成。\n理由:意思決定の速さと専門性のどちらを優先するかで最適形が変わるため。\n対比:「迅速な意思決定と経営責任の明確化のため企業内に独立した擬似的な会社組織を設ける」のはカンパニー制。')]),
+   N('s_acc','会計・財務','利益とコストの計算。',[
+    N('l_bep','損益分岐点','利益がちょうどゼロになる売上高。',
+     '定義:売上高と費用が等しくなり利益がゼロになる売上高。\n計算:損益分岐点売上高=固定費÷(1−変動費率)。\n読み方:グラフでは売上0のときの費用が固定費、費用線の傾きが変動費率。\n対比:変動費率が低い企業は、損益分岐点を超えた後の利益の伸びが大きい。')])]),
+  N('s_law','法務','ITに関わる法律とルール。',[
+   N('s_ip','知的財産権','創作物の権利。',[
+    N('l_copy','著作権法','表現された創作物を保護する法律。',
+     '定義:プログラムを含む著作物(表現)を保護する法律。\n保護対象:ソースプログラムやオブジェクトプログラムなど表現されたもの。\n対象外:アルゴリズム、プログラム言語、規約(プロトコル)、アイディア。\n対比:仕組み自体を独占したい場合は特許権の領域。')]),
+   N('s_seclaw','セキュリティ関連法規','不正行為と個人情報のルール。',[
+    N('l_unauth','不正アクセス禁止法','他人のIDでの侵入等を禁じる法律。',
+     '定義:他人の識別符号を無断使用してアクセス制御機能のあるコンピュータを利用する行為等を禁止する法律。\n理由:アクセス権限の壁を守りシステムの信頼性を法的に担保するため。\n対比:他人のIDを無断で第三者に提供する助長行為も規制対象。'),
+    N('l_pipa','個人情報保護法','個人情報の適切な取扱いを定める法律。',
+     '定義:取得時に利用目的を特定し、その範囲内で利用することを義務づける法律。\n理由:本人の想定を超える利用や流出を防ぐため。\n対比:「暗号化していれば目的外利用も自由」は誤り。暗号化は安全管理措置で目的制限とは別。')])]),
+  N('s_str','経営戦略','競争に勝つための方針と分析手法。',[
+   N('s_fw','経営戦略手法','戦略の分析・評価フレームワーク。',[
+    N('l_swot','SWOT分析','内部と外部の両面から自社を分析する手法。',
+     '定義:内部環境の強み・弱みと、外部環境の機会・脅威の4区分で分析する手法。\n理由:自社の実力と市場環境の両方を突き合わせないと実行可能な戦略が立たないため。\n対比:内部=強み/弱み、外部=機会/脅威。入替が頻出。PEST分析は外部環境を政治・経済・社会・技術で見る手法で、税制改正はPolitical。'),
+    N('l_ppm','PPM分析','事業への資源配分を判断する手法。',
+     '定義:市場成長率と市場占有率の2軸で「花形」「金のなる木」「問題児」「負け犬」の4象限に分類する手法。\n理由:限られた資源をどの事業に配分するか判断するため。\n流れ:金のなる木で稼ぎ、問題児に投資して花形へ育てる。\n対比:SWOTも4区分だが軸が内部/外部でまったく別物。'),
+    N('l_bsc','BSC(バランススコアカード)','4つの視点で戦略を評価する手法。',
+     '定義:財務・顧客(外部)と業務プロセス・学習と成長(内部)の4視点で目標設定し企業活動を評価する手法。\n理由:財務指標だけでは将来の成長を生む活動が評価されないため。\n対比:KPIは個別の測定指標、BSCはそれを4視点で体系化する枠組み。'),
+    N('l_core','コアコンピタンス','他社が真似できない自社独自の強み。',
+     '定義:他社にない独自のノウハウや技術に経営資源を集中し競争優位を確立する経営手法。\n理由:勝てる領域に資源を集めた方が優位を築きやすいため。\n対比:コアコンピタンスは「何で戦うか」、ニッチ戦略は「どこで戦うか」。ベンチマーキングは他社比較による改善。'),
+    N('l_niche','ニッチ戦略','競合が来ない隙間市場を狙う戦略。',
+     '定義:他社が本格参入してこない隙間市場に資源を投入し独占的地位を築く戦略。\n理由:正面から大手と競合せず、限られた資源で優位を取れる領域を選ぶため。\n対比:ファブレスは製造を外部委託し企画・設計・販売に集中する事業構造の話。')]),
+   N('s_mk','マーケティング','売れる仕組みづくり。',[
+    N('l_can','カニバリゼーション','自社製品同士が顧客を奪い合う現象。',
+     '定義:同一企業内の類似ブランドや製品が互いの売上や利益を奪い合う現象。\n理由:製品ラインを増やすと狙う顧客層が重なるため。\n対比:競合他社との奪い合いは通常の競争でありカニバリゼーションではない。「同一企業内」が定義の要。')])]),
+  N('s_sys','システム戦略','経営目標を実現する情報システムの方針。',[
+   N('s_sol','ソリューション','システムの調達・利用形態。',[
+    N('l_cloud','クラウドサービス','IaaS/PaaS/SaaSの使い分け。',
+     '定義:IaaSはインフラ、PaaSはアプリ実行基盤まで、SaaSはアプリケーションそのものを提供。\n理由:保有・管理する範囲を減らすほど運用負担は下がるが自由度も下がるため。\n対比:自由度はIaaS>PaaS>SaaS、運用の楽さはSaaS>PaaS>IaaS。'),
+    N('l_erp','ERP','経営資源を統合管理する仕組み。',
+     '定義:生産・販売・在庫・会計・人事など基幹業務を統合し経営資源を一元管理する仕組み。\n理由:部門ごとにデータが分断されると全体最適の判断ができないため。\n対比:CRMは顧客関係管理、SCMは供給連鎖管理で対象範囲が異なる。')])])])
+];
+const SEED_Q=[
+ {id:'q_bin_e',nodeId:'l_binary',mode:'essential',question:'コンピュータが内部で2進数を用いる理由として、最も本質的なものはどれか。',options:['2進数は10進数より必ず桁数が短くなるから','電気信号のON/OFFという2つの状態に0と1をそのまま対応させられるから','2進数は誤差が一切発生しない唯一の表現方法だから','人間にとって2進数が最も読みやすいから'],correctIndex:1,officialExplanation:'理由は表現の効率ではなくハードウェアの物理的制約にあります。回路は電圧の高低という2状態しか安定して区別できないため、それに0と1を割り当てるのが最も確実です。桁数はむしろ長くなり人間には読みにくいため、実務では16進数で圧縮して表記します。'},
+ {id:'q_bin_d1',nodeId:'l_binary',mode:'deep',question:'2進数の 1011 を10進数で表した値はどれか。',options:['9','11','13','15'],correctIndex:1,officialExplanation:'各桁の重みは右から1,2,4,8です。1011 は 8×1+4×0+2×1+1×1=11 となります。重みが2倍ずつ増えるという原理を押さえれば桁数が増えても同じ考え方で計算できます。'},
+ {id:'q_bin_d2',nodeId:'l_binary',mode:'deep',question:'16進数が実務でよく用いられる理由として最も適切なものはどれか。',options:['2進数4桁をちょうど1桁で表せるため、長い2進数を短く読みやすく書けるから','コンピュータ内部で直接処理される唯一の形式だから','2進数より計算が高速に行えるから','丸め誤差が発生しなくなるから'],correctIndex:0,officialExplanation:'2の4乗が16であるため2進数4桁と16進数1桁が正確に対応します(1011=B)。人間が読み書きしやすくするための表記上の工夫であり、内部処理は2進数のままです。'},
+ {id:'q_float_e',nodeId:'l_float',mode:'essential',question:'実数aを a = f × r^e と表す浮動小数点表示に関する記述として適切なものはどれか。',options:['fを仮数、eを指数、rを基数という','fを基数、eを仮数、rを指数という','fを基数、eを指数、rを仮数という','fを指数、eを基数、rを仮数という'],correctIndex:0,officialExplanation:'fが仮数、rが基数、eが指数です。「かけられている数=仮数」「肩に乗っている数=指数」「その土台=基数」と位置関係で覚えると混同しません。'},
+ {id:'q_stack_e',nodeId:'l_stack',mode:'essential',question:'スタックの説明として適切なものはどれか。',options:['最初に格納したデータを最初に取り出す先入れ先出しの構造である','最後に格納したデータを最初に取り出す後入れ先出しの構造である','データ部とポインタ部から構成され任意の位置に挿入できる構造である','添字により任意の要素へ直接アクセスできる構造である'],correctIndex:1,officialExplanation:'スタックは後入れ先出し(LIFO)です。「先入れ先出し」と書かれていればキュー(FIFO)の説明なので誤りと判断できます。3番目は線形リスト、4番目は配列の説明です。'},
+ {id:'q_norm_e',nodeId:'l_norm',mode:'essential',question:'受注表(受注番号,明細番号,商品コード,商品名,単価,数量)から、受注明細表と商品表(商品コード,商品名,単価)を得た。この正規化の説明として適切なものはどれか。',options:['入れ子型リレーションを解消した','参照整合性制約を付与した','導出表を作成した','非キー属性の推移的関数従属性を解消した'],correctIndex:3,officialExplanation:'商品名と単価は主キー全体ではなく非キー属性である商品コードによって決まっていました。この「非キー属性を経由して決まる」関係が推移的関数従属で、それを別表に切り出すのが第3正規化です。導出表はビューのことで表の分割とは別概念です。'},
+ {id:'q_norm_d1',nodeId:'l_norm',mode:'deep',question:'データベースを正規化する最も本質的な目的はどれか。',options:['データの重複をなくし更新時の矛盾を防ぐため','検索速度を必ず向上させるため','保存容量を必ず最小にするため','SQL文を短く記述できるようにするため'],correctIndex:0,officialExplanation:'目的はデータの一貫性の確保です。同じ商品名が重複していると片方だけ更新して矛盾が生じます。正規化すると結合が増えるため検索速度はむしろ低下することがあり、性能目的であえて非正規化する設計判断も存在します。'},
+ {id:'q_cia_e',nodeId:'l_cia',mode:'essential',question:'DDoS攻撃によってWebサイトが応答不能になった。CIAの3要素のうち直接的に損なわれたものはどれか。',options:['機密性(認可された者だけがアクセスできること)','完全性(情報が改ざんされていないこと)','可用性(必要なときに情報を利用できること)','責任追跡性(行為者を後から特定できること)'],correctIndex:2,officialExplanation:'DDoSは情報を盗んだり書き換えたりせず、大量の負荷でサービスを停止させます。損なわれるのは可用性です。可用性を「許可した人が見られること」と覚えると機密性と混同するため、「必要なときに止まらず使えるか」という軸で捉え直してください。'},
+ {id:'q_cia_d1',nodeId:'l_cia',mode:'deep',question:'Webサイトの内容が第三者に書き換えられた。損なわれた情報セキュリティの要素はどれか。',options:['機密性','完全性','可用性','機密性と可用性の両方'],correctIndex:1,officialExplanation:'改ざんは「情報が正確で完全である」性質を壊す行為なので完全性の侵害です。情報が漏れたわけではないので機密性は直接損なわれず、サイト自体は表示できているので可用性も保たれています。'},
+ {id:'q_mal_e',nodeId:'l_mal',mode:'essential',question:'「マルウェア」と「ウイルス」の関係を正しく説明しているものはどれか。',options:['マルウェアはウイルスの一種でウイルスの方が大きい概念である','ウイルスはマルウェアの一種でマルウェアの方が大きい概念(総称)である','両者は同義で呼び方が異なるだけである','マルウェアはネットワーク経由の攻撃のみを指す'],correctIndex:1,officialExplanation:'マルウェアは悪意あるソフトウェア全般の総称で、その傘の下にウイルス・ワーム・トロイの木馬・ランサムウェアが並びます。ウイルスは「ファイルに寄生して増殖するタイプ」という一分類にすぎません。'},
+ {id:'q_mal_d1',nodeId:'l_mal',mode:'deep',question:'ファイルに寄生せず単独で動作し、ネットワークの脆弱性を突いて自ら拡散するマルウェアはどれか。',options:['ウイルス','ワーム','トロイの木馬','スパイウェア'],correctIndex:1,officialExplanation:'「宿主不要」かつ「自己増殖する」の2条件を同時に満たすのはワームです。ウイルスは宿主が必要、トロイの木馬は単独動作しますが自己増殖しません。この2軸で表を作ると確実に区別できます。'},
+ {id:'q_mal_d2',nodeId:'l_mal',mode:'deep',question:'トロイの木馬とワームの決定的な違いを正しく述べているものはどれか。',options:['トロイの木馬はファイルを暗号化するがワームはしない','ワームは自己増殖して拡散するが、トロイの木馬は正規ソフトを装って侵入するだけで自己増殖しない','トロイの木馬はネットワークがないと感染できない','両者に技術的な違いはない'],correctIndex:1,officialExplanation:'両者とも単独プログラムとして動作しますが、分かれ目は自己増殖の有無です。ワームは自らコピーを作って広がるため感染が爆発的に拡大します。ファイル暗号化を主目的とするのはランサムウェアです。'},
+ {id:'q_sqli_e',nodeId:'l_sqli',mode:'essential',question:'入力フォームに不正なSQL文を注入する攻撃を防ぐ最も直接的な対策はどれか。',options:['通信をHTTPS化する','入力値を直接SQL文に組み込まず、プレースホルダを使用する','パスワードの文字数制限を強化する','ポート80を閉じる'],correctIndex:1,officialExplanation:'プレースホルダ(バインド変数)を使うと入力値が必ず「値」として扱われ、SQL構文として解釈されなくなります。HTTPS化は通信の盗聴を防ぐ対策であり、この攻撃には効果がありません。'},
+ {id:'q_xss_e',nodeId:'l_xss',mode:'essential',question:'SQLインジェクションとXSSの標的の違いを正しく説明しているものはどれか。',options:['SQLインジェクションはDBを、XSSは訪問者のブラウザを狙う','SQLインジェクションはブラウザを、XSSはDBを狙う','両方ともネットワーク機器のみを狙う','標的は同一で区別に意味はない'],correctIndex:0,officialExplanation:'どちらも「不正な文字列を入力する」攻撃ですが、SQLインジェクションはサーバ側のデータベース、XSSはクライアント側の訪問者のブラウザが標的です。狙う場所が違うため対策も異なります。'},
+ {id:'q_crypto_e',nodeId:'l_crypto',mode:'essential',question:'共通鍵暗号方式において「鍵管理の負担が大きい」と言われる最も本質的な理由はどれか。',options:['暗号化と復号に同じ鍵を使うため、通信相手ごとに異なる鍵を安全に共有・保管する必要があるから','アルゴリズムが複雑で計算コストが非常に高いから','鍵の長さが公開鍵暗号より必ず長くなるから','鍵を毎回ランダムに生成する必要がないから'],correctIndex:0,officialExplanation:'共通鍵は「相手と同じ鍵を持つ」ことが前提のため、相手が増えるほど鍵の数が急増し、そのすべてを安全に配送・保管する必要があります。これが鍵配送問題です。処理速度はむしろ共通鍵の方が高速で、そこが利点です。'},
+ {id:'q_crypto_d1',nodeId:'l_crypto',mode:'deep',question:'AさんがBさんに、Bさんだけが読める暗号文を公開鍵暗号方式で送りたい。暗号化に使う鍵はどれか。',options:['Aさんの公開鍵','Aさんの秘密鍵','Bさんの公開鍵','Bさんの秘密鍵'],correctIndex:2,officialExplanation:'公開鍵で暗号化したものは対になる秘密鍵でしか復号できません。Bさんだけに読ませたいならBさんの公開鍵で暗号化します。自分の秘密鍵で暗号化するのはデジタル署名の使い方であり目的が逆になります。'},
+ {id:'q_hyb_e',nodeId:'l_hyb',mode:'essential',question:'HTTPS通信が「公開鍵暗号方式だけ」で完結せず、ハイブリッド暗号方式を採用している理由として最も適切なものはどれか。',options:['公開鍵暗号方式では鍵を安全に配送できないため','公開鍵暗号方式は処理速度が遅く大量データのやり取りに向かないため','公開鍵を知られると通信内容が解読されるため','公開鍵暗号方式はアルゴリズムが古く安全性が低いため'],correctIndex:1,officialExplanation:'公開鍵暗号は鍵配送問題を解決できる一方、計算量が大きく低速です。そこで短い共通鍵の受け渡しだけを公開鍵暗号で行い、以降の本文通信は高速な共通鍵暗号に切り替えます。両方式の弱点を互いに補う構造が本質です。'},
+ {id:'q_hyb_d1',nodeId:'l_hyb',mode:'deep',question:'送信者Aが本文を共通鍵で暗号化し、その共通鍵をBの公開鍵で暗号化して送った。この手順の目的はどれか。',options:['本文の改ざんを検知するため','共通鍵を安全にBだけへ届けるため','Aが送信者本人であることを証明するため','通信データの容量を削減するため'],correctIndex:1,officialExplanation:'Bの公開鍵で暗号化された共通鍵はBの秘密鍵でしか復号できません。これにより鍵配送問題が解決します。改ざん検知や送信者の証明はデジタル署名の役割であり、この手順の目的ではありません。'},
+ {id:'q_sign_e',nodeId:'l_sign',mode:'essential',question:'デジタル署名によって確認できることの組合せとして最も適切なものはどれか。',options:['通信内容の機密性と通信経路の高速性','送信者が本人であること(真正性)と内容が改ざんされていないこと(完全性)','受信者が本人であることと内容の機密性','送信者の所在地と送信日時の正確性'],correctIndex:1,officialExplanation:'署名は送信者の秘密鍵でハッシュ値を暗号化し、受信者が送信者の公開鍵で検証します。検証が通れば本人であることが分かり、ハッシュ値の一致で改ざんがないと分かります。ただし本文自体は秘匿されないため機密性は別途確保します。'},
+ {id:'q_mfa_e',nodeId:'l_mfa',mode:'essential',question:'パスワード認証に加えスマートフォンのワンタイムコード入力を求める方式が安全性を高める本質的な理由はどれか。',options:['入力する文字数の合計が増えるから','知識情報と所持情報という異なる種類の要素を組み合わせるため、片方が漏えいしただけでは突破されにくいから','ワンタイムコードが暗号化されて送られるから','認証時間が長くなり攻撃者が諦めるから'],correctIndex:1,officialExplanation:'多要素認証の本質は証拠の種類を分散させることです。パスワード(知識)が漏れても手元にスマートフォン(所持)がなければ突破できません。パスワードを2つ要求しても同じ知識情報のままなので多要素にはなりません。'},
+ {id:'q_cert_e',nodeId:'l_cert',mode:'essential',question:'デジタル証明書が有効期限内であるにもかかわらず失効扱いとなるのはどのような場合か。',options:['所有者が引っ越しをした場合','秘密鍵が漏えいするなど証明書の内容が信頼できなくなった場合','証明書のファイルサイズが規定より大きくなった場合','認証局のWebサイトが一時的に停止した場合'],correctIndex:1,officialExplanation:'秘密鍵が漏えいすると第三者がなりすませてしまうため、期限にかかわらず直ちに無効化する必要があります。証明書は「公開鍵と持ち主の対応の保証」なので、その保証が成り立たなくなった時点で失効します。'},
+ {id:'q_crl_e',nodeId:'l_crl',mode:'essential',question:'CRL(証明書失効リスト)の特徴として適切なものはどれか。',options:['問い合わせた証明書1件の失効情報だけをリアルタイムに取得できる','一度取得しておけば認証局と通信できない状況でもその範囲内で失効を確認できる','常時ネットワーク接続が必須でオフラインでは使用できない','有効な証明書の一覧が記載されている'],correctIndex:1,officialExplanation:'CRLは失効した証明書の一覧を事前配布する方式で、オフラインでも確認できる点が強みです。ただし配布間隔の分だけ情報が古くなります。1件ごとに問い合わせてリアルタイム性を確保するのがOCSPで、長所と短所が裏返しの関係です。'},
+ {id:'q_waf_e',nodeId:'l_waf',mode:'essential',question:'WAFの説明として適切なものはどれか。',options:['Webサイトに対するアクセス内容を監視し、攻撃とみなされるパターンを検知した際に該当アクセスを遮断する','Wi-Fiアライアンスが認定した無線LANの暗号化方式の規格である','様々なシステムの動作ログを一元的に蓄積・分析し事象を早期に検知する','ファイアウォール機能とマルウェア対策機能などを統合して管理する'],correctIndex:0,officialExplanation:'WAFはWeb Application Firewallの略で、HTTPの中身を検査してSQLインジェクションやXSSを遮断します。3番目はSIEM、4番目はUTMの説明です。似た防御機器は「何を見て判断するか」で切り分けます。'},
+ {id:'q_waf_d1',nodeId:'l_waf',mode:'deep',question:'HTTPS通信で暗号化された不正なリクエストをWAFが検知できるようにするには、WAFをどこに配置すべきか。',options:['インターネットとファイアウォールの間(暗号化されたまま検査)','SSL/TLSが復号された後、Webサーバに届く直前','DBサーバとWebサーバの間','社内LANの出口(暗号化データのまま検査)'],correctIndex:1,officialExplanation:'WAFは通信の中身を読んで攻撃パターンと照合するため、暗号化されたままでは判定できません。「中身を見る機器は復号後に置く」という原則で配置場所を判断できます。'},
+ {id:'q_fw_e',nodeId:'l_fw',mode:'essential',question:'ファイアウォールを設置していても防ぐことが難しい攻撃はどれか。',options:['許可していないポートへの外部からの接続','正規のHTTP通信の中に不正なSQL文を紛れ込ませる攻撃','送信元IPアドレスを条件に遮断できる通信','内部から外部への許可していない通信'],correctIndex:1,officialExplanation:'ファイアウォールはIPアドレスとポート番号という「宛先と経路」で可否を判断します。Webサービスに必要なポートは開けておく必要があるため、その正規の通信路を通る攻撃は中身を見ないと判別できません。ここを補うのがWAFです。'},
+ {id:'q_sdn_e',nodeId:'l_sdn',mode:'essential',question:'ネットワーク制御機能とデータ転送機能を論理的に分離し、コントローラでネットワークを一元管理するSDNを実現する代表的な規格はどれか。',options:['IPマルチキャスト','OpenFlow','SNMP','スパニングツリープロトコル'],correctIndex:1,officialExplanation:'制御と転送を分離しコントローラから一元管理する仕組みを実現する規格がOpenFlowです。SNMPは機器の状態を監視・管理するプロトコルであり、転送そのものを制御する役割は持ちません。目的の違いで区別してください。'},
+ {id:'q_dns_e',nodeId:'l_dns',mode:'essential',question:'攻撃者があるドメイン配下のランダムなサブドメイン名を大量に生成し、DNSキャッシュサーバへ問い合わせを分散送信する攻撃がある。この攻撃の最終的な標的はどれか。',options:['A社ドメインの権威DNSサーバ','A社内の利用者PC','攻撃者が詐称した送信元IPアドレスに該当する利用者PC','第三者のDNSキャッシュサーバ'],correctIndex:0,officialExplanation:'存在しないサブドメインはキャッシュに存在しないため、問い合わせは必ずそのドメインを管理する権威DNSサーバへ転送されます。その結果、負荷が権威DNSサーバに集中します。踏み台となるキャッシュサーバは経路であって最終標的ではありません。'},
+ {id:'q_uml_e',nodeId:'l_uml',mode:'essential',question:'UML 2.0において、オブジェクト間の相互作用を時系列に表す図はどれか。',options:['アクティビティ図','コンポーネント図','シーケンス図','状態遷移図'],correctIndex:2,officialExplanation:'シーケンス図はオブジェクト間のメッセージを時間の流れに沿って上から下へ表現します。状態遷移図は状態がどう変化するか、アクティビティ図は処理の流れを表します。「時系列」がシーケンス図の目印です。'},
+ {id:'q_int_e',nodeId:'l_int',mode:'essential',question:'外部割込みに分類されるものはどれか。',options:['仮想記憶管理での主記憶に存在しないページへのアクセスで発生する割込み','システムコール命令の実行で発生する割込み','ゼロによる除算で発生する割込み','入出力動作の終了で発生する割込み'],correctIndex:3,officialExplanation:'外部割込みはCPUの外部の要因で発生するもので、入出力完了・タイマ・電源異常が該当します。ページフォールト、システムコール、ゼロ除算はいずれも実行中の命令に起因する内部割込みです。'},
+ {id:'q_agile_e',nodeId:'l_agile',mode:'essential',question:'アジャイル開発がウォーターフォールモデルと比べて優れているとされる最も本質的な点はどれか。',options:['開発に必要な総工数が必ず少なくなること','要求の変化に対して短い反復の中で柔軟に対応できること','設計書を作成する必要が一切なくなること','テスト工程を省略できること'],correctIndex:1,officialExplanation:'アジャイルの本質は変化への適応です。短い反復ごとに動くものを確認するため、要求が変わっても軌道修正のコストが小さく済みます。総工数が減る保証はなく、設計もテストも必要である点を誤解しないでください。'},
+ {id:'q_scrum_e',nodeId:'l_scrum',mode:'essential',question:'スクラムを適用した開発におけるプロダクトバックログの扱い方として適切なものはどれか。',options:['構築の初期段階で要求を全て洗い出し最終的なバックログを完成させる','複数チームで一つのプロダクトを開発する場合はチームごとにバックログを作成する','プロダクトの改善要件を優先順位付けし、プロダクトバックログとして一貫させる','プロダクトバックログにはプロダクトゴールを含めない'],correctIndex:2,officialExplanation:'プロダクトバックログはそのプロダクトに対して1つであり、優先順位付けされた生きた一覧として随時見直されます。初期に確定させるのはウォーターフォール的発想でアジャイルの前提と矛盾し、チームごとに分けると全体の優先順位が崩れます。'},
+ {id:'q_scrum_d1',nodeId:'l_scrum',mode:'deep',question:'レトロスペクティブにおいて「やってみて良かったので継続すること」「問題だったこと」「次に試すこと」を話し合い改善点を明確にする手法はどれか。',options:['KPT','タイムライン','チームレーダー','ドット投票'],correctIndex:0,officialExplanation:'KPTはKeep(継続)・Problem(問題)・Try(挑戦)の頭文字で、設問の3区分がそのまま対応します。ドット投票は選択肢に票を割り振って優先順位を決める手法で目的が異なります。'},
+ {id:'q_base_e',nodeId:'l_base',mode:'essential',question:'プロジェクトパフォーマンスの測定及び管理のために確定する「ベースライン」の説明はどれか。',options:['監視され管理されるパフォーマンスを評価するために照らし合わせる参照基準','定義されたスコープ・成果物・スケジュール及びコストをもつ活動の群','プロジェクトの重要な尺度に対する進捗状況やパフォーマンスを示すグラフ','プロジェクト又はプロダクトの属性とそれをどのように測定するかを記述したもの'],correctIndex:0,officialExplanation:'ベースラインは「比較の基準」そのものを指します。基準がなければ遅れや超過を判断できません。2番目はフェーズやワークパッケージ、3番目はチャートやグラフ、4番目は測定指標の定義の説明であり、いずれも基準そのものではありません。'},
+ {id:'q_bcp_e',nodeId:'l_bcp',mode:'essential',question:'BCPの説明として適切なものはどれか。',options:['財務・顧客・内部ビジネスプロセス・学習と成長の4つの視点から戦略を検討したもの','企業の目標達成のため業務内容や業務プロセスを継続的に改善するもの','業務効率の向上とコスト削減を目的に業務プロセスをアウトソースするもの','事業の中断・阻害に対応し、事業を復旧・再開し一定のレベルに回復するよう組織を導く手順を文書化したもの'],correctIndex:3,officialExplanation:'BCPはBusiness Continuity Planで、事業が止まった後にどう復旧・再開するかを定めた計画です。1番目はBSC、2番目はBPM、3番目はBPOの説明であり、似た略語が並ぶ典型的な出題形式です。'},
+ {id:'q_audr_e',nodeId:'l_audr',mode:'essential',question:'情報システム部が開発し経理部が運用している会計システムの運用状況を監査する。システム監査人として最も適切なのは誰か。',options:['会計に精通した経理部所属の要員','企業会計に関する公認会計士であれば所属を問わない','監査を効率的に行うため情報システム部にも経理部にも所属する要員','情報システム部にも経理部にも所属していない独立した立場の者'],correctIndex:3,officialExplanation:'システム監査で最も重視されるのは独立性です。監査対象の当事者が監査すると評価が甘くなり信頼性が失われます。専門知識より先に「対象から独立しているか」を判断基準にしてください。'},
+ {id:'q_bep_e',nodeId:'l_bep',mode:'essential',question:'損益分岐点を下げて利益を出しやすくする施策として最も適切なものはどれか。',options:['固定費を削減する、または変動費率を下げる','売上高を維持したまま変動費率を上げる','固定費を増やして生産能力を高める','販売価格を下げて販売数量を維持する'],correctIndex:0,officialExplanation:'損益分岐点売上高は固定費÷(1−変動費率)で求まります。固定費を小さくするか変動費率を下げると損益分岐点は下がります。変動費率を上げたり価格を下げたりすると分母が小さくなり、損益分岐点はむしろ上昇します。'},
+ {id:'q_bep_d1',nodeId:'l_bep',mode:'deep',question:'A社は固定費70・変動費率0.3、B社は固定費30・変動費率0.7で、両社とも損益分岐点売上高は100である。損益分岐点を超えた等しい売上高のとき利益についていえることはどれか。',options:['変動費率が小さいA社の方がB社より利益が大きい','固定費が少ないB社の方がA社より利益が大きい','損益分岐点が等しいので利益も必ず等しい','売上高が等しければ固定費も必ず等しい'],correctIndex:0,officialExplanation:'損益分岐点を超えると売上が1増えるごとに(1−変動費率)の分だけ利益が増えます。A社は0.7、B社は0.3なので同じ売上増でもA社の伸びが大きくなります。固定費の大小は損益分岐点までの重さの話で、超えた後の伸びは変動費率で決まります。'},
+ {id:'q_swot_e',nodeId:'l_swot',mode:'essential',question:'SWOT分析における4つの区分の対応として正しいものはどれか。',options:['強み・弱みは外部環境、機会・脅威は内部環境','強み・弱みは内部環境、機会・脅威は外部環境','強み・機会は内部環境、弱み・脅威は外部環境','4つとも外部環境の分析項目である'],correctIndex:1,officialExplanation:'強みと弱みは自社が持つ内部の資源や能力、機会と脅威は市場や競合など自社の外側の環境です。「自社でコントロールできるかどうか」で内部・外部を切り分けると迷いません。'},
+ {id:'q_swot_d1',nodeId:'l_swot',mode:'deep',question:'PEST分析において税制の改正はどの環境要因に該当するか。',options:['Political(政治的環境要因)','Economic(経済的環境要因)','Social(社会的環境要因)','Technological(技術的環境要因)'],correctIndex:0,officialExplanation:'税制は法律・政策として国が定めるためPoliticalに分類されます。景気や為替はEconomic、人口動態や価値観の変化はSocial、技術革新はTechnologicalです。「誰が決めるものか」で切り分けられます。'},
+ {id:'q_ppm_e',nodeId:'l_ppm',mode:'essential',question:'市場成長率と自社製品の市場占有率の2軸から製品を「花形」「金のなる木」「問題児」「負け犬」に分類し、経営資源の配分バランスを分析する手法はどれか。',options:['SWOT分析','PPM分析','BSC','バリューチェーン分析'],correctIndex:1,officialExplanation:'4象限に分類して資源配分を判断するのはPPM分析の特徴です。SWOTも4区分ですが軸は内部/外部であり目的が異なります。BSCは4視点による戦略評価、バリューチェーンは事業活動を機能別に分解する手法です。'},
+ {id:'q_ppm_d1',nodeId:'l_ppm',mode:'deep',question:'PPM分析において「市場成長率は高いが自社の市場占有率は低い」製品はどれに分類されるか。',options:['花形','金のなる木','問題児','負け犬'],correctIndex:2,officialExplanation:'高成長・低シェアは問題児です。市場が伸びているため将来性はありますがシェアが低く投資が必要な段階で、投資が成功すれば花形となり、成長が鈍化した後は金のなる木へ移行します。'},
+ {id:'q_bsc_e',nodeId:'l_bsc',mode:'essential',question:'財務、顧客、内部ビジネスプロセス、学習と成長の4つの視点から目標を設定しIT投資効果を含む企業活動を評価する手法はどれか。',options:['BSC','EVM','PERT','WBS'],correctIndex:0,officialExplanation:'4視点で戦略を評価するのはBSC(バランススコアカード)です。財務という結果指標だけでなく、それを生む顧客・業務プロセス・人材育成という原因側の指標も併せて管理する点が特徴です。'},
+ {id:'q_niche_e',nodeId:'l_niche',mode:'essential',question:'他社が本格的に参入してこない隙間の市場に経営資源を投入し独占的な地位を築く経営戦略はどれか。',options:['コアコンピタンス経営','ベンチマーキング','ニッチ戦略','カニバリゼーション'],correctIndex:2,officialExplanation:'ニッチは「隙間」の意味で、大手が本気で狙わない小規模・専門的な市場を選ぶ戦略です。コアコンピタンス経営は自社独自の強みへの集中という別視点の戦略で、ニッチは市場の選び方、コアコンピタンスは武器の選び方です。'},
+ {id:'q_core_e',nodeId:'l_core',mode:'essential',question:'他社にない企業独自のノウハウや技術に経営資源を集中し競争優位を確立する経営手法はどれか。',options:['コアコンピタンス経営','ニッチ戦略','ベンチマーキング','アウトソーシング'],correctIndex:0,officialExplanation:'自社の中核的な強みに資源を集中する考え方です。ベンチマーキングは他社の優れた事例と比較して改善する手法、アウトソーシングは外部委託であり、いずれも独自の強みへの集中とは方向性が異なります。'},
+ {id:'q_can_e',nodeId:'l_can',mode:'essential',question:'カニバリゼーションの説明はどれか。',options:['あるブランドが競合他社のブランドから売上や利益を奪うこと','あるブランドが同一企業内の類似ブランドと売上や利益を奪い合うこと','ある企業がその市場から撤退すること','競合と直接争わない新たな市場を創造すること'],correctIndex:1,officialExplanation:'カニバリゼーション(共食い)は同一企業内で起こる現象である点が定義の核心です。他社から奪うのは通常の市場競争でありこの用語には当たりません。製品ラインを増やしたとき顧客層が重なると発生します。'},
+ {id:'q_copy_e',nodeId:'l_copy',mode:'essential',question:'著作権法による保護の対象となるものはどれか。',options:['ソースプログラムそのもの','データ通信のプロトコル','プログラムに組み込まれたアイディア','プログラムのアルゴリズム'],correctIndex:0,officialExplanation:'著作権法が保護するのは「表現されたもの」です。ソースプログラムやオブジェクトプログラムは表現に当たりますが、アルゴリズム・プロトコル・プログラム言語・アイディアは考え方であるため対象外です。'},
+ {id:'q_unauth_e',nodeId:'l_unauth',mode:'essential',question:'業務上アクセス権限のないサーバに他人のIDとパスワードを無断で使用してログインした。この行為に最も関係する法律はどれか。',options:['著作権法','不正アクセス禁止法','特定商取引法','労働基準法'],correctIndex:1,officialExplanation:'不正アクセス禁止法は他人の識別符号を無断使用してアクセス制御機能のあるコンピュータを利用する行為を禁止しています。実際に情報を盗んだかどうかにかかわらず、ログインした時点で成立する点が重要です。'},
+ {id:'q_pipa_e',nodeId:'l_pipa',mode:'essential',question:'個人情報保護法において事業者が守るべき原則として最も適切なものはどれか。',options:['取得した個人情報は目的を問わずいつでも第三者へ提供してよい','個人情報を取得する際に利用目的を特定しその範囲内で利用しなければならない','暗号化して保管していれば目的外の利用も自由に行える','個人情報保護法は民間企業には適用されない'],correctIndex:1,officialExplanation:'利用目的の特定とその範囲内での利用が基本原則です。暗号化は安全管理措置であって利用目的の制限とは別の論点であり、「安全に守っているから何に使ってもよい」という論理は成立しません。'},
+ {id:'q_cloud_e',nodeId:'l_cloud',mode:'essential',question:'IaaS、PaaS、SaaSを利用者が自ら管理する範囲が広い順に並べたものはどれか。',options:['IaaS → PaaS → SaaS','SaaS → PaaS → IaaS','PaaS → IaaS → SaaS','SaaS → IaaS → PaaS'],correctIndex:0,officialExplanation:'IaaSはインフラだけを借りるためOSやミドルウェア、アプリは利用者が管理します。PaaSはアプリのみ、SaaSは使うだけです。管理範囲が広いほど自由度は高く運用負担も大きいという裏返しの関係で覚えると確実です。'},
+ {id:'q_erp_e',nodeId:'l_erp',mode:'essential',question:'企業グループがERPパッケージを導入することによって効果が発揮されるのはどのようなケースか。',options:['営業担当者の日々の活動状況が社内で共有されておらず、商談の進捗を把握できていない','企業グループ内の各社の生産・販売・在庫・会計などの情報が連携されておらず、グループ全体のリソースを効率的に活用できていない','自社Webサイトに興味をもって訪れた顧客が最初のページだけを見て離脱してしまう','設計部門の図面が別々に保管され、最新版がどこにあるか把握できない'],correctIndex:1,officialExplanation:'ERPは企業の基幹業務を統合し経営資源を一元管理する仕組みなので、部門や各社に分断された情報を連携させ全体最適を図るケースで効果を発揮します。1番目はSFA、3番目はアクセス解析、4番目はPDMやドキュメント管理の領域です。'}
+];
+
+/* ══════════ Supabase 設定 ══════════ */
+const SUPA_URL='https://txuayhalulritotleaky.supabase.co';
+const SUPA_KEY='sb_publishable_le2YPIBICTRp9ozO3JHaIA_oPWF7u2a';
+let sb=null, session=null, guestMode=false;
+
+/* ══════════ Storage（Supabase / localStorage / ホスト / メモリ） ══════════ */
+const Store=(function(){
+  let mode='memory'; const mem={};
+  try{ const k='__p'+Date.now(); window.localStorage.setItem(k,'1'); window.localStorage.removeItem(k); mode='local'; }
+  catch(e){ if(window.storage&&typeof window.storage.get==='function') mode='host'; }
+  return {mode:mode,
+    async get(k){ try{
+      if(mode==='local') return window.localStorage.getItem(k);
+      if(mode==='host'){ const r=await window.storage.get(k); return r?r.value:null; } }catch(e){}
+      return (k in mem)?mem[k]:null; },
+    async set(k,v){ try{
+      if(mode==='local'){ window.localStorage.setItem(k,v); return true; }
+      if(mode==='host'){ await window.storage.set(k,v); return true; } }catch(e){}
+      mem[k]=v; return true; }};
+})();
+const KEY='fe_nodemap_v4', BKEY='fe_nodemap_v4_backup';
+
+/* クラウド保存（ログイン時）／ローカル保存（ゲスト時）を透過的に切り替える */
+const Cloud={
+  get online(){ return !!(sb&&session&&!guestMode); },
+  async load(){
+    if(this.online){
+      try{
+        const r=await sb.from('user_state').select('data').eq('user_id',session.user.id).maybeSingle();
+        if(r.error) throw r.error;
+        return (r.data&&r.data.data)?r.data.data:null;
+      }catch(e){ console.warn('cloud load failed',e); showToast('クラウド読込に失敗しました'); return null; }
+    }
+    const raw=await Store.get(KEY);
+    try{ return raw?JSON.parse(raw):null; }catch(e){ return null; }
+  },
+  async save(obj){
+    if(this.online){
+      showSync(true);
+      try{
+        const r=await sb.from('user_state').upsert({
+          user_id:session.user.id, data:obj, updated_at:new Date().toISOString() });
+        if(r.error) throw r.error;
+      }catch(e){ console.warn('cloud save failed',e); showToast('クラウド保存に失敗しました'); }
+      showSync(false);
+      return;
+    }
+    await Store.set(KEY,JSON.stringify(obj));
+  }
+};
+function showSync(on){
+  const el=document.getElementById('syncing');
+  if(el) el.style.display=on?'block':'none';
+}
+
+/* ══════════ Color ══════════ */
+const COL={green:[46,213,115],blue:[30,144,255],orange:[255,165,2],pink:[255,71,87],
+           purple:[165,94,234],white:[236,255,246]};
+const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+(a<0?0:a>1?1:a).toFixed(3)+')';
+function nodeColor(nd){ return nd.armed?COL.orange:(nd.custom?COL.blue:COL.green); }
+function linkColor(nd){ return nd.custom?COL.blue:((nd.questions&&nd.questions.length)?COL.orange:COL.green); }
+
+/* ══════════ Node ══════════ */
+let UID=0, userNotes={};
+function qid(){ return 'q_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function mkRings(n){ const a=[];
+  for(let i=0;i<n;i++) a.push({ph:Math.random()*6.283,sp:(0.14+Math.random()*0.26)*(i%2?-1:1),
+    off:1+i*0.19+Math.random()*0.05,m1:2+Math.floor(Math.random()*3),
+    m2:4+Math.floor(Math.random()*4),w:0.9+Math.random()*0.85});
+  return a; }
+function mkNode(src,depth,parent){
+  const nd={id:'n'+(UID++),srcId:src.id||('s'+UID),label:src.label||'(無題)',
+    hoverText:src.hoverText||'',officialNote:src.officialNote||'',custom:!!src.custom,
+    questions:Array.isArray(src.questions)?src.questions.map(q=>({
+      id:q.id||qid(),mode:(q.mode==='essential'?'essential':'deep'),
+      question:q.question||'',options:Array.isArray(q.options)?q.options.slice(0,4):['','','',''],
+      correctIndex:typeof q.correctIndex==='number'?q.correctIndex:0,
+      officialExplanation:q.officialExplanation||''})):[],
+    depth:depth,parent:parent,children:[],
+    x:0,y:0,vx:0,vy:0,tx:0,ty:0,placed:false,
+    a:0,va:0,ta:0,hov:0,glow:0,ringBirth:1,ex:0,exOn:false,col:0,colOn:false,
+    ringHidden:false,armed:false,armT:0,dying:false,
+    slotX:(src.ux||0),slotY:(src.uy||0),userSlot:!!src.userSlot};
+  (src.children||[]).forEach(c=>nd.children.push(mkNode(c,depth+1,nd)));
+  nd.rings=mkRings(nd.children.length?3:2);
+  return nd;
+}
+function serialize(nd){
+  const o={id:nd.srcId,label:nd.label,hoverText:nd.hoverText,officialNote:nd.officialNote,
+    custom:nd.custom,questions:nd.questions,children:nd.children.map(serialize)};
+  if(nd.userSlot){ o.userSlot=true; o.ux=nd.slotX; o.uy=nd.slotY; }
+  return o;
+}
+let ROOT=null,focusNode=null;
+function buildTree(src){ UID=0; ROOT=mkNode(src,0,null);
+  ROOT.placed=true; ROOT.x=ROOT.y=ROOT.tx=ROOT.ty=0; ROOT.a=1; ROOT.ta=1; return ROOT; }
+function walkAll(nd,fn){ if(!nd)return; fn(nd); nd.children.forEach(c=>walkAll(c,fn)); }
+function pathTo(nd){ const p=[]; let n=nd; while(n){p.unshift(n);n=n.parent;} return p; }
+function isLeaf(nd){ return !nd.children.length; }
+function isL3(nd){ return nd.children.length>0 && nd.children.every(isLeaf); }
+
+/* 初期データ：SEED_Q を srcId ごとに配布 */
+const SRC_ROOT=(function(){
+  const byId={}; SEED_Q.forEach(q=>{ (byId[q.nodeId]=byId[q.nodeId]||[]).push(q); });
+  const attach=n=>{ const o=Object.assign({},n);
+    if(byId[n.id]) o.questions=byId[n.id];
+    if(n.children) o.children=n.children.map(attach);
+    return o; };
+  return {id:'root',label:'FE SYLLABUS',
+    hoverText:'基本情報技術者試験 科目A の全分野。中心をクリックすると上の階層へ戻ります。',
+    children:SEED_TAX.map(attach)};
+})();
+
+/* ══════════ Canvas ══════════ */
+const cvs=document.getElementById('c'), g=cvs.getContext('2d',{alpha:false});
+let W=0,H=0,DPR=1,TIME=0,LAST=0;
+const cam={x:0,y:0,tx:0,ty:0,z:1,tz:1,zb:1,tzb:1};
+const pan={on:false,lx:0,ly:0,vx:0,vy:0,armed:false,hit:null};
+const ms={x:-9999,y:-9999,px:-9999,py:-9999,spd:0,white:0,twhite:0,inside:false};
+let hovered=null, busy=false, ndrag=null;
+const links=new Map(), streaks=[], holes=[], timers=[];
+function after(sec,fn){ timers.push({at:TIME+sec,fn:fn}); }
+
+/* ══════════ ASCII Fluid ══════════ */
+const SP=15, CHARS=['.',':','-','=','+','*','#','%','@'], PARA=0.10;
+let atlasG=[],atlasW=[],glyph=0,gw=0,gh=0,dens=null,vfx=null,vfy=null,tmp=null;
+function buildAtlas(){ glyph=Math.ceil(SP*1.9*DPR); atlasG=[];atlasW=[];
+  const mk=(ch,col,blur)=>{const cn=document.createElement('canvas');cn.width=cn.height=glyph;
+    const x=cn.getContext('2d');
+    x.font='700 '+Math.floor(SP*1.15*DPR)+'px "SF Mono",Menlo,Consolas,monospace';
+    x.textAlign='center';x.textBaseline='middle';x.shadowBlur=blur;x.shadowColor=col;x.fillStyle=col;
+    x.fillText(ch,glyph/2,glyph/2);x.fillText(ch,glyph/2,glyph/2);return cn;};
+  CHARS.forEach(ch=>{atlasG.push(mk(ch,'rgba(66,240,150,1)',Math.floor(6*DPR)));
+                     atlasW.push(mk(ch,'rgba(232,255,244,1)',Math.floor(9*DPR)));}); }
+function buildField(){ gw=Math.ceil(W/SP)+2; gh=Math.ceil(H/SP)+2; const n=gw*gh;
+  dens=new Float32Array(n);vfx=new Float32Array(n);vfy=new Float32Array(n);tmp=new Float32Array(n); }
+function fluidStep(dt){
+  const dx=ms.x-ms.px, dy=ms.y-ms.py, dist=ms.inside?Math.hypot(dx,dy):0;
+  ms.spd+=(dist-ms.spd)*(dist>ms.spd?0.45:0.12);
+  ms.twhite=ms.inside?Math.min(1,Math.max(0,(ms.spd-0.6)/16)):0;
+  ms.white+=(ms.twhite-ms.white)*(ms.twhite>ms.white?0.22:0.30);
+  if(ms.white<0.006) ms.white=0;
+  if(ms.inside&&dist>0.01){
+    const ox=-cam.x*PARA, oy=-cam.y*PARA;
+    const steps=Math.min(26,Math.max(1,Math.ceil(dist/(SP*0.55))));
+    const power=0.16+Math.min(1.15,dist*0.038), R=1.15+ms.white*2.15, Ri=Math.ceil(R);
+    for(let s=0;s<=steps;s++){
+      const t=steps?s/steps:0, mx=ms.px+dx*t-ox, my=ms.py+dy*t-oy;
+      const cx=Math.round(mx/SP), cy=Math.round(my/SP);
+      for(let j=-Ri;j<=Ri;j++)for(let i=-Ri;i<=Ri;i++){
+        const gx=cx+i,gy=cy+j; if(gx<0||gy<0||gx>=gw||gy>=gh)continue;
+        const d=Math.hypot(i,j); if(d>R)continue;
+        const f=1-d/R,k=gy*gw+gx;
+        dens[k]+=power*f*f; vfx[k]+=dx*0.05*f; vfy[k]+=dy*0.05*f; } } }
+  ms.px=ms.x; ms.py=ms.y;
+  const dec=Math.pow(0.955,dt*60), decV=Math.pow(0.92,dt*60);
+  const diff=(arr,keep,dcy)=>{ tmp.set(arr);
+    for(let y=0;y<gh;y++){ const row=y*gw, up=(y>0?row-gw:row), dn=(y<gh-1?row+gw:row);
+      for(let x=0;x<gw;x++){ const k=row+x, l=(x>0?k-1:k), r=(x<gw-1?k+1:k);
+        arr[k]=(tmp[k]*keep+(tmp[l]+tmp[r]+tmp[up+x]+tmp[dn+x])*((1-keep)*0.25))*dcy;
+        if(arr[k]<0.0012) arr[k]=0; } } };
+  diff(dens,0.70,dec); diff(vfx,0.80,decV); diff(vfy,0.80,decV);
+}
+function drawFluid(){
+  const ox=-cam.x*PARA, oy=-cam.y*PARA, t=TIME, half=glyph/(2*DPR), wA=ms.white;
+  g.globalCompositeOperation='lighter';
+  for(let cy=0;cy<gh;cy++){ const wy=cy*SP;
+    for(let cx=0;cx<gw;cx++){
+      const k=cy*gw+cx, px=cx*0.11, py=cy*0.13;
+      let wv=Math.sin(px+t*0.5+Math.sin(py*0.7+t*0.2)*1.6)
+            +Math.sin(py*1.05-t*0.4+Math.sin(px*0.5-t*0.15)*1.3)
+            +Math.sin((px+py)*0.62+t*0.28); wv/=3;
+      let inten=Math.pow(wv*0.5+0.5,2.7)*0.52+dens[k]*0.8;
+      if(inten<0.045) continue;
+      const x=cx*SP+ox+vfx[k]*3.2, y=wy+oy+vfy[k]*3.2;
+      if(x<-SP||y<-SP||x>W+SP||y>H+SP) continue;
+      let ci=Math.floor(inten*CHARS.length*1.15); if(ci<0)ci=0; if(ci>8)ci=8;
+      const hot=wA>0.02&&dens[k]>0.42*(1.6-wA);
+      g.globalAlpha=Math.min(0.95,inten*1.12);
+      const s=half*2*(0.82+Math.min(0.9,inten)*0.45);
+      g.drawImage(hot?atlasW[ci]:atlasG[ci],x-s/2,y-s/2,s,s); } }
+  g.globalAlpha=1; g.globalCompositeOperation='source-over';
+}
+
+/* ══════════ Layout（真上真下を避ける／左右判定） ══════════ */
+const D2R=Math.PI/180, QUAD=[-42*D2R,-138*D2R,138*D2R,42*D2R];
+const MINX=110;                       // 親の真上・真下に置けない帯の幅
+function slotFor(i,n,depth){
+  const q=i%4,bucket=Math.floor(i/4); let cnt=0; for(let k=q;k<n;k+=4)cnt++;
+  const spread=Math.min(54*D2R,19*D2R*Math.max(0,cnt-1));
+  const step=cnt>1?spread/(cnt-1):0;
+  const ang=QUAD[q]+(bucket-(cnt-1)/2)*step;
+  const base=depth<=1?340:(depth===2?310:285);
+  const rad=base+bucket*76+(q%2?16:0);
+  return {x:Math.cos(ang)*rad,y:Math.sin(ang)*rad*0.86};
+}
+/* 中央帯に入ったら、判断した側へ必ず寄せる */
+function clampSide(x,y){
+  let nx=x;
+  if(Math.abs(nx)<MINX) nx=(nx>=0?1:-1)*MINX;
+  return {x:nx,y:y};
+}
+function effSlot(parent,child,i){
+  if(child.userSlot) return {x:child.slotX,y:child.slotY};
+  return slotFor(i,parent.children.length,parent.depth);
+}
+/* 左上→左下→右上→右下 */
+function orderChildren(parent){
+  const arr=parent.children.map((c,i)=>({c:c,s:effSlot(parent,c,i)}));
+  const L=arr.filter(o=>o.s.x<0).sort((a,b)=>a.s.y-b.s.y);
+  const R=arr.filter(o=>o.s.x>=0).sort((a,b)=>a.s.y-b.s.y);
+  return L.concat(R).map(o=>o.c);
+}
+function orderedLeaves(nd){
+  nd=nd||ROOT; let out=[];
+  if(isLeaf(nd)) return [nd];
+  orderChildren(nd).forEach(c=>{ out=out.concat(orderedLeaves(c)); });
+  return out;
+}
+function shiftWorld(dx,dy){
+  walkAll(ROOT,nd=>{ if(!nd.placed)return; nd.tx+=dx; nd.ty+=dy;
+    if(nd.a<0.02){ nd.x+=dx; nd.y+=dy; } });
+}
+function newLink(i){
+  const p=[],cnt=2+Math.floor(Math.random()*2);
+  for(let k=0;k<cnt;k++) p.push({p:Math.random(),sp:0.15+Math.random()*0.24,
+    amp:3.0+Math.random()*3.2,sig:0.045+Math.random()*0.034});
+  return {g:0,tg:0,delay:0,age:0,pulses:p,ph:Math.random()*6.283,flash:0,arrived:false,speed:0.115};
+}
+function growChildren(parent,stagger){
+  const kids=parent.children, n=kids.length;
+  kids.forEach((c,i)=>{
+    const s=effSlot(parent,c,i);
+    const cl=clampSide(s.x,s.y);
+    c.slotX=cl.x; c.slotY=cl.y;
+    c.tx=cl.x; c.ty=cl.y; c.x=cl.x; c.y=cl.y;
+    c.placed=true; c.a=0; c.ta=0; c.ringHidden=true; c.ringBirth=0;
+    let L=links.get(c.id); if(!L){ L=newLink(i); links.set(c.id,L); }
+    L.g=0; L.tg=1; L.age=0; L.arrived=false; L.flash=0;
+    L.delay=(stagger===false?0:0.06+i*0.085);
+  });
+  const vis=new Set([parent.id]); kids.forEach(c=>vis.add(c.id));
+  walkAll(ROOT,nd=>{ if(!vis.has(nd.id)) nd.ta=0; });
+  links.forEach((L,id)=>{ if(!vis.has(id)) L.tg=0; });
+  paintHud();
+}
+function tidy(){
+  if(!focusNode) return;
+  focusNode.children.forEach(c=>{ c.userSlot=false; });
+  focusNode.children.forEach((c,i)=>{ const s=slotFor(i,focusNode.children.length,focusNode.depth);
+    c.slotX=s.x; c.slotY=s.y; c.tx=s.x; c.ty=s.y; });
+  showToast('子ノードを等間隔に整理しました'); persist();
+}
+
+/* ══════════ 遷移 ══════════ */
+function spawnStreaks(out){ for(let i=0;i<18;i++) streaks.push({a:Math.random()*6.283,
+  far:620+Math.random()*820,t:0,dur:0.55+Math.random()*0.35,len:100+Math.random()*190,out:!!out}); }
+function dive(nd){
+  if(busy||!focusNode||!nd) return;
+  if(isLeaf(nd)){ openWord(nd); return; }
+  busy=true; clearArm();
+  nd.exOn=true; nd.ex=0;
+  focusNode.ta=0;
+  focusNode.children.forEach(c=>{ if(c!==nd) c.ta=0; });
+  links.forEach(L=>{ L.tg=0; L.arrived=false; });
+  shiftWorld(-nd.tx,-nd.ty);
+  focusNode=nd; nd.ta=1;
+  cam.tzb=1.12; after(0.6,()=>{cam.tzb=1;});
+  spawnStreaks(false);
+  after(0.52,()=>{ nd.exOn=false; nd.ex=0; nd.ringHidden=false; nd.ringBirth=0; });
+  after(0.95,()=>{ growChildren(nd,true); busy=false; persist(); });
+  paintHud();
+}
+function ascend(){
+  if(busy||!focusNode) return;
+  if(!focusNode.parent){ focusNode.glow=1.4; showToast('最上位の階層です'); return; }
+  busy=true; clearArm();
+  const C=focusNode, P=C.parent;
+  C.children.forEach(c=>{ c.ta=0; const L=links.get(c.id); if(L){L.tg=0;L.arrived=false;} });
+  C.colOn=true; C.col=0;
+  after(0.34,()=>{
+    C.colOn=false; C.col=0; C.ringHidden=true;
+    shiftWorld(-P.tx,-P.ty);
+    focusNode=P; P.ta=1; P.ringHidden=false; P.ringBirth=0;
+    spawnStreaks(true);
+    after(0.42,()=>{ growChildren(P,true); busy=false; persist(); });
+    paintHud();
+  });
+}
+function jumpToDepth(i){
+  if(busy||!focusNode) return;
+  const chain=pathTo(focusNode);
+  if(i>=chain.length-1) return;
+  const steps=chain.length-1-i; let n=0;
+  const go=()=>{ if(n>=steps) return;
+    if(busy){ setTimeout(go,90); return; }
+    ascend(); n++; if(n<steps) setTimeout(go,130); };
+  go();
+}
+function navigateTo(nd){
+  const target=isLeaf(nd)?(nd.parent||nd):nd;
+  const path=pathTo(target), cur=pathTo(focusNode);
+  let i=0; while(i<path.length&&i<cur.length&&path[i]===cur[i]) i++;
+  const ups=cur.length-i; let step=0;
+  const go=()=>{ if(busy){ setTimeout(go,120); return; }
+    if(step<ups){ ascend(); step++; setTimeout(go,140); return; }
+    const k=i+(step-ups);
+    if(k<path.length){ dive(path[k]); step++; setTimeout(go,140); return; }
+    if(isLeaf(nd)){ nd.glow=2.0; hovered=nd; } };
+  go();
+}
+
+/* ══════════ 右クリック ══════════ */
+let armedNode=null;
+function clearArm(){ if(armedNode){armedNode.armed=false;armedNode=null;} }
+function armDelete(nd){
+  if(nd===focusNode){ showToast('中心のノードは削除できません'); return; }
+  if(armedNode===nd){ doDelete(nd); return; }
+  clearArm(); armedNode=nd; nd.armed=true; nd.armT=TIME; nd.glow=1.2;
+  showToast('もう一度右クリックで「'+nd.label+'」を削除');
+}
+function doDelete(nd){
+  const parent=nd.parent; if(!parent) return;
+  clearArm(); nd.dying=true; nd.colOn=true; nd.col=0; nd.ta=0;
+  const L=links.get(nd.id); if(L) L.tg=0;
+  const idx=parent.children.indexOf(nd);
+  after(0.4,()=>{ parent.children.splice(idx,1); links.delete(nd.id);
+    if(focusNode===parent) growChildren(parent,false); persist(); });
+  pushCmd({undo(){ nd.dying=false;nd.col=0;nd.colOn=false;nd.ringHidden=false;
+      parent.children.splice(idx,0,nd); if(focusNode===parent) growChildren(parent,false); persist(); },
+    redo(){ const i=parent.children.indexOf(nd); if(i>=0)parent.children.splice(i,1);
+      links.delete(nd.id); if(focusNode===parent) growChildren(parent,false); persist(); }});
+  showToast('「'+nd.label+'」を削除しました（戻るで復元可）');
+}
+function addNodeAt(wx,wy){
+  openOv('ノードを追加',
+    '1行目＝単語名（必須）\n2行目以降＝カーソルを合わせたときの要約（任意・空でも追加できます）',
+   '',txt=>{
+    const lines=txt.split('\n'), label=(lines[0]||'').trim();
+    if(!label){ showToast('単語名を入力してください'); return false; }
+    const parent=focusNode;
+    const cl=clampSide(wx,wy);
+    const nd=mkNode({id:'u_'+Date.now().toString(36),label:label,
+      hoverText:lines.slice(1).join('\n').trim(),custom:true,userSlot:true,ux:cl.x,uy:cl.y},
+      parent.depth+1,parent);
+    nd.x=nd.tx=cl.x; nd.y=nd.ty=cl.y; nd.placed=true;
+    nd.a=0; nd.ta=0; nd.ringHidden=true; nd.ringBirth=0;
+    parent.children.push(nd);
+    holes.push({x:cl.x,y:cl.y,t:0,dur:0.75});
+    const L=newLink(0); L.g=0; L.tg=0; L.delay=0; links.set(nd.id,L);
+    after(0.42,()=>{ nd.ta=1; nd.ringHidden=false; nd.ringBirth=0; });
+    after(0.62,()=>{ L.tg=1; L.age=99; });
+    pushCmd({undo(){ const i=parent.children.indexOf(nd); if(i>=0)parent.children.splice(i,1);
+        links.delete(nd.id); if(focusNode===parent) growChildren(parent,false); persist(); },
+      redo(){ parent.children.push(nd); if(focusNode===parent) growChildren(parent,false); persist(); }});
+    persist(); showToast('「'+label+'」を追加しました');
+    return true; },'追加する');
+}
+
+/* ══════════ Physics ══════════ */
+function physics(dt){
+  const f=Math.min(1,dt*60);
+  for(let i=timers.length-1;i>=0;i--) if(TIME>=timers[i].at){ const t=timers[i]; timers.splice(i,1); t.fn(); }
+  if(!ROOT) return;
+  if(!pan.on){ cam.tx-=pan.vx/cam.z; cam.ty-=pan.vy/cam.z; pan.vx*=0.90; pan.vy*=0.90;
+    if(Math.abs(pan.vx)<0.02)pan.vx=0; if(Math.abs(pan.vy)<0.02)pan.vy=0; }
+  cam.x+=(cam.tx-cam.x)*0.075*f; cam.y+=(cam.ty-cam.y)*0.075*f;
+  cam.zb+=(cam.tzb-cam.zb)*0.055*f; cam.z+=(cam.tz*cam.zb-cam.z)*0.075*f;
+  if(armedNode&&TIME-armedNode.armT>6) clearArm();
+  walkAll(ROOT,nd=>{
+    if(ndrag&&ndrag.nd===nd&&ndrag.moved){ nd.x=ndrag.wx; nd.y=ndrag.wy; nd.tx=nd.x; nd.ty=nd.y; nd.vx=nd.vy=0; }
+    else{ const k=0.062,dmp=0.845;
+      nd.vx=(nd.vx+(nd.tx-nd.x)*k)*dmp; nd.vy=(nd.vy+(nd.ty-nd.y)*k)*dmp;
+      nd.x+=nd.vx*f; nd.y+=nd.vy*f; }
+    nd.va=(nd.va+(nd.ta-nd.a)*0.135)*0.80; nd.a+=nd.va*f;
+    if(nd.a<0)nd.a=0; if(nd.a>1)nd.a=1;
+    nd.hov+=(((hovered===nd)?1:0)-nd.hov)*0.15*f;
+    nd.glow+=(0-nd.glow)*0.042*f;
+    if(nd.exOn) nd.ex=Math.min(1,nd.ex+dt/0.52);
+    if(nd.colOn) nd.col=Math.min(1,nd.col+dt/0.34);
+    if(!nd.ringHidden&&!nd.exOn&&!nd.colOn) nd.ringBirth+=(1-nd.ringBirth)*0.085*f;
+  });
+  links.forEach(L=>{ L.age+=dt;
+    const want=(L.tg>0.5&&L.age>L.delay)?1:0;
+    L.g+=(want-L.g)*(want?L.speed:0.09)*f;
+    if(want&&!L.arrived&&L.g>0.90){ L.arrived=true; L.flash=1; }
+    L.flash+=(0-L.flash)*0.055*f;
+    L.pulses.forEach(p=>{ p.p+=p.sp*dt;
+      if(p.p>1.12){p.p=-0.12;p.sp=0.15+Math.random()*0.24;p.amp=3.0+Math.random()*3.2;} }); });
+  if(focusNode) focusNode.children.forEach(c=>{ const L=links.get(c.id);
+    if(L&&L.arrived&&c.ta<0.5&&!c.dying){ c.ta=1; c.ringHidden=false; c.ringBirth=0; } });
+  for(let i=streaks.length-1;i>=0;i--){ streaks[i].t+=dt; if(streaks[i].t>streaks[i].dur) streaks.splice(i,1); }
+  for(let i=holes.length-1;i>=0;i--){ holes[i].t+=dt; if(holes[i].t>holes[i].dur) holes.splice(i,1); }
+}
+
+/* ══════════ Draw ══════════ */
+function w2s(x,y){ return {x:(x-cam.x)*cam.z+W/2,y:(y-cam.y)*cam.z+H/2}; }
+function s2w(x,y){ return {x:(x-W/2)/cam.z+cam.x,y:(y-H/2)/cam.z+cam.y}; }
+function fontOf(nd){ return nd===focusNode?27:(nd.depth>=3?15:16.5); }
+function measure(nd){
+  const fs=fontOf(nd);
+  g.font='600 '+fs+'px "Hiragino Sans","Yu Gothic UI",system-ui,sans-serif';
+  nd.tw=g.measureText(nd.label).width; nd.fs=fs; nd.w=nd.tw+fs*1.9; nd.h=fs*2.0;
+}
+function easeOutBack(t){ const c1=1.5,c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); }
+function drawHoles(){ holes.forEach(h=>{
+  const k=h.t/h.dur, P=w2s(h.x,h.y);
+  const r=(1-Math.pow(1-Math.min(1,k*1.7),3))*62*cam.z, fade=k<0.6?1:(1-(k-0.6)/0.4);
+  const gr=g.createRadialGradient(P.x,P.y,0,P.x,P.y,r*1.5);
+  gr.addColorStop(0,'rgba(0,0,0,'+(0.94*fade)+')');
+  gr.addColorStop(0.62,'rgba(0,0,0,'+(0.75*fade)+')');
+  gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr; g.beginPath(); g.arc(P.x,P.y,r*1.5,0,6.283); g.fill();
+  g.globalCompositeOperation='lighter';
+  g.strokeStyle=rgba(COL.blue,0.75*fade*(1-k*0.4)); g.lineWidth=(2.4*(1-k)+0.6)*cam.z;
+  g.beginPath(); g.arc(P.x,P.y,r,0,6.283); g.stroke();
+  g.globalCompositeOperation='source-over'; }); }
+function drawLink(parent,child,L){
+  const alpha=Math.min(1,Math.max(parent.a,0.35))*L.g;
+  if(alpha<0.02) return;
+  const A=w2s(parent.x,parent.y), B=w2s(child.x,child.y);
+  const dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy); if(len<1)return;
+  const nx=-dy/len,ny=dx/len;
+  const bow=Math.sin(TIME*0.45+L.ph)*len*0.08+len*0.05;
+  const CX=(A.x+B.x)/2+nx*bow, CY=(A.y+B.y)/2+ny*bow;
+  const col=linkColor(child), hov=Math.max(parent.hov,child.hov);
+  const grow=L.g, SEG=46, baseW=(1.15+hov*1.1+L.flash*1.6)*cam.z;
+  g.globalCompositeOperation='lighter'; g.lineCap='round';
+  for(let pass=0;pass<2;pass++){
+    const mul=pass===0?3.5:1;
+    const al=pass===0?alpha*0.17*(1+hov*0.9+L.flash*1.4):alpha*(0.85+L.flash*0.15);
+    g.strokeStyle=pass===0?rgba(col,al):rgba(COL.white,al*0.9);
+    let px=A.x,py=A.y;
+    for(let s=1;s<=SEG;s++){
+      const t1=(s/SEG)*grow,it=1-t1;
+      const x=it*it*A.x+2*it*t1*CX+t1*t1*B.x, y=it*it*A.y+2*it*t1*CY+t1*t1*B.y;
+      let wd=baseW;
+      for(let q2=0;q2<L.pulses.length;q2++){ const p=L.pulses[q2],d=(s/SEG)-p.p;
+        wd+=p.amp*cam.z*Math.exp(-(d*d)/(2*p.sig*p.sig)); }
+      g.lineWidth=wd*mul; g.beginPath(); g.moveTo(px,py); g.lineTo(x,y); g.stroke();
+      px=x;py=y; } }
+  if(L.flash>0.03){ const r=(1-L.flash)*46*cam.z+8*cam.z;
+    g.strokeStyle=rgba(COL.white,L.flash*0.6); g.lineWidth=(L.flash*2.6+0.4)*cam.z;
+    g.beginPath(); g.arc(B.x,B.y,r,0,6.283); g.stroke(); }
+  g.globalCompositeOperation='source-over';
+}
+function drawPlasma(nd,sx,sy,rw,rh,alpha){
+  if(nd.ringHidden&&!nd.exOn&&!nd.colOn) return;
+  let scale=1,aMul=1;
+  if(nd.exOn){ const e=Math.pow(nd.ex,1.7); scale=1+e*22; aMul=Math.pow(1-nd.ex,1.3); }
+  else if(nd.colOn){ scale=Math.max(0.02,1-nd.col); aMul=Math.pow(1-nd.col,0.8); }
+  else { const b=Math.max(0,easeOutBack(Math.min(1,nd.ringBirth)));
+         scale=Math.max(0.02,b); aMul=Math.min(1,nd.ringBirth*1.5); }
+  if(aMul<=0.01) return;
+  const hov=nd.hov, boost=1+hov*1.25+nd.glow*0.55, av=alpha*aMul;
+  const isF=(nd===focusNode), base=nodeColor(nd), STEP=44;
+  g.globalCompositeOperation='lighter';
+  nd.rings.forEach((r,ri)=>{
+    const ph=r.ph+TIME*r.sp*(1+hov*2.4);
+    const RX=rw*r.off*scale*(1+hov*0.14), RY=rh*r.off*scale*(1+hov*0.14);
+    const rc=nd.armed?COL.orange:((isF&&ri===1)?COL.purple:((hov>0.5&&ri===2)?COL.pink:base));
+    let prev=null;
+    for(let i=0;i<=STEP;i++){
+      const a=(i/STEP)*6.283;
+      const wob=Math.sin(a*r.m1+ph*1.7)*0.058+Math.sin(a*r.m2-ph*1.15)*0.035+Math.sin(a+ph*0.6)*0.02;
+      const x=sx+Math.cos(a)*RX*(1+wob), y=sy+Math.sin(a)*RY*(1+wob);
+      if(prev){
+        const tw=0.18+Math.pow(0.5+0.5*Math.sin(a*r.m1-ph*2.1+ri),2.2);
+        const aa=av*(0.16+tw*0.6)*boost;
+        g.lineWidth=(r.w*tw*2.6+0.35)*cam.z*boost;
+        g.strokeStyle=rgba(rc,Math.min(0.95,aa));
+        g.beginPath(); g.moveTo(prev.x,prev.y); g.lineTo(x,y); g.stroke();
+        if(tw>0.78){ g.lineWidth=(r.w*tw*0.9)*cam.z*boost;
+          g.strokeStyle=rgba(COL.white,Math.min(0.9,aa*0.85));
+          g.beginPath(); g.moveTo(prev.x,prev.y); g.lineTo(x,y); g.stroke(); } }
+      prev={x:x,y:y}; } });
+  g.globalCompositeOperation='source-over';
+}
+function drawNode(nd){
+  const alpha=nd.a; if(alpha<0.02&&!nd.exOn&&!nd.colOn) return;
+  const P=w2s(nd.x,nd.y);
+  if(P.x<-600||P.y<-600||P.x>W+600||P.y>H+600) return;
+  measure(nd);
+  const hov=nd.hov, gl=nd.glow, sc=(1+hov*0.12+gl*0.06)*cam.z, base=nodeColor(nd);
+  drawPlasma(nd,P.x,P.y,(nd.w/2)*sc,(nd.h/2)*sc,Math.max(alpha,nd.exOn?1:0));
+  if(alpha<0.02) return;
+  const rg=g.createRadialGradient(P.x,P.y,0,P.x,P.y,(nd.w*0.62)*sc);
+  rg.addColorStop(0,'rgba(4,8,7,'+(0.72*alpha)+')');
+  rg.addColorStop(0.55,'rgba(4,8,7,'+(0.42*alpha)+')');
+  rg.addColorStop(1,'rgba(4,8,7,0)');
+  g.fillStyle=rg; g.beginPath(); g.ellipse(P.x,P.y,(nd.w*0.62)*sc,(nd.h*0.72)*sc,0,0,6.283); g.fill();
+  const fs=nd.fs*sc;
+  g.font='600 '+fs+'px "Hiragino Sans","Yu Gothic UI",system-ui,sans-serif';
+  g.textAlign='center'; g.textBaseline='middle';
+  g.globalCompositeOperation='lighter';
+  g.fillStyle=rgba(base,alpha*(0.26+hov*0.45+gl*0.3));
+  for(let i=0;i<4;i++) g.fillText(nd.label,P.x,P.y);
+  g.globalCompositeOperation='source-over';
+  g.fillStyle=rgba(COL.white,alpha); g.fillText(nd.label,P.x,P.y);
+  g.globalCompositeOperation='lighter';
+  g.font=(9.6*cam.z)+'px "SF Mono",Menlo,monospace';
+  if(nd.children.length&&nd!==focusNode){
+    g.fillStyle=rgba(base,alpha*0.5); g.fillText(nd.children.length+' ▸',P.x,P.y+nd.h*0.62*sc); }
+  else if(isLeaf(nd)&&nd.questions.length){
+    g.fillStyle=rgba(COL.orange,alpha*0.75); g.fillText('◆ '+nd.questions.length+' Q',P.x,P.y+nd.h*0.62*sc); }
+  if(nd.armed){ g.font=(10*cam.z)+'px "SF Mono",monospace';
+    g.fillStyle=rgba(COL.orange,0.9);
+    g.fillText('RIGHT-CLICK AGAIN TO DELETE',P.x,P.y-nd.h*0.85*sc); }
+  g.globalCompositeOperation='source-over';
+}
+function drawTip(){
+  if(!hovered||!hovered.hoverText||!hovered.hoverText.trim()||hovered.hov<0.4) return;
+  const nd=hovered,P=w2s(nd.x,nd.y),al=(nd.hov-0.4)/0.6;
+  const fs=11.5,maxW=280,pad=13;
+  g.font=fs+'px "Hiragino Sans",system-ui,sans-serif';
+  const lines=[]; let cur='';
+  nd.hoverText.split('').forEach(ch=>{
+    if(ch==='\n'||g.measureText(cur+ch).width>maxW-pad*2){ lines.push(cur); cur=(ch==='\n'?'':ch); }
+    else cur+=ch; });
+  if(cur) lines.push(cur);
+  const bw=maxW,bh=lines.length*(fs*1.72)+pad*2;
+  const bx=P.x-bw/2, by=P.y+nd.h*0.75*cam.z+18;
+  g.globalAlpha=al; g.fillStyle='rgba(8,14,12,.94)';
+  g.beginPath();
+  if(g.roundRect) g.roundRect(bx,by,bw,bh,12); else g.rect(bx,by,bw,bh);
+  g.fill();
+  g.globalCompositeOperation='lighter';
+  g.strokeStyle=rgba(nodeColor(nd),0.45); g.lineWidth=1.1; g.stroke();
+  g.globalCompositeOperation='source-over';
+  g.fillStyle='rgba(214,248,232,.94)'; g.textAlign='left'; g.textBaseline='top';
+  lines.forEach((ln,i)=>g.fillText(ln,bx+pad,by+pad+i*(fs*1.72)));
+  g.globalAlpha=1; g.textAlign='center'; g.textBaseline='middle';
+}
+function drawStreaks(){
+  if(!streaks.length) return;
+  g.globalCompositeOperation='lighter'; g.lineCap='round';
+  streaks.forEach(s=>{
+    const k=s.t/s.dur, e=s.out?k*k:1-Math.pow(1-k,3);
+    const d0=s.out?s.far*e:s.far*(1-e), d1=d0+s.len*(1-k*0.6)*(s.out?1:-1);
+    const c=w2s(0,0),ca=Math.cos(s.a),sa=Math.sin(s.a);
+    const x0=c.x+ca*d0*cam.z,y0=c.y+sa*d0*cam.z,x1=c.x+ca*d1*cam.z,y1=c.y+sa*d1*cam.z;
+    const al=(1-k)*0.5;
+    const gr=g.createLinearGradient(x0,y0,x1,y1);
+    gr.addColorStop(0,rgba(COL.white,al)); gr.addColorStop(1,rgba(COL.green,0));
+    g.strokeStyle=gr; g.lineWidth=(1.7*(1-k)+0.5)*cam.z;
+    g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke(); });
+  g.globalCompositeOperation='source-over';
+}
+function render(){
+  g.fillStyle='#07080b'; g.fillRect(0,0,W,H);
+  drawFluid();
+  const gr=g.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.78);
+  gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(0,0,0,0.64)');
+  g.fillStyle=gr; g.fillRect(0,0,W,H);
+  if(!focusNode) return;
+  drawHoles();
+  focusNode.children.forEach(c=>{ const L=links.get(c.id); if(L) drawLink(focusNode,c,L); });
+  links.forEach((L,id)=>{ if(L.g>0.02&&!focusNode.children.some(c=>c.id===id)){
+    let ch=null; walkAll(ROOT,nd=>{ if(nd.id===id) ch=nd; });
+    if(ch&&ch.parent) drawLink(ch.parent,ch,L); } });
+  walkAll(ROOT,nd=>{ if(nd!==focusNode&&nd.a>0.02&&nd.parent!==focusNode) drawNode(nd); });
+  focusNode.children.forEach(drawNode);
+  drawNode(focusNode);
+  drawStreaks(); drawTip();
+}
+
+/* ══════════ HUD ══════════ */
+const hudEl=document.getElementById('hud'), toastEl=document.getElementById('toast');
+const barEl=document.getElementById('bar');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function layoutHud(){
+  const r=barEl.getBoundingClientRect?barEl.getBoundingClientRect():{bottom:60};
+  hudEl.style.top=((r.bottom||60)+16)+'px';
+}
+function paintHud(){
+  if(!focusNode) return;
+  const chain=pathTo(focusNode); let h='<span class="tag">HIERARCHY</span>';
+  chain.forEach((nd,i)=>{ if(i)h+='<span class="sep">›</span>';
+    const cur=(i===chain.length-1);
+    h+='<span class="lv'+(cur?' cur':' jump')+'"'+(cur?'':' data-j="'+i+'"')+'>'+
+       (i===0?'ROOT':'L'+i)+' '+esc(nd.label)+'</span>'; });
+  hudEl.innerHTML=h;
+  hudEl.querySelectorAll('.jump').forEach(el=>{
+    el.onclick=()=>jumpToDepth(+el.getAttribute('data-j')); });
+  layoutHud();
+}
+let toastT=null;
+function showToast(m){ toastEl.textContent=m; toastEl.style.display='block';
+  clearTimeout(toastT); toastT=setTimeout(()=>{toastEl.style.display='none';},2300); }
+
+/* ══════════ Undo/Redo ══════════ */
+const undoSt=[],redoSt=[];
+function pushCmd(c){ undoSt.push(c); if(undoSt.length>80)undoSt.shift(); redoSt.length=0; syncBar(); }
+function undo(){ const c=undoSt.pop(); if(!c){showToast('これ以上戻れません');return;} c.undo(); redoSt.push(c); syncBar(); }
+function redo(){ const c=redoSt.pop(); if(!c){showToast('これ以上進めません');return;} c.redo(); undoSt.push(c); syncBar(); }
+function syncBar(){ document.getElementById('bUndo').disabled=!undoSt.length;
+                    document.getElementById('bRedo').disabled=!redoSt.length; }
+
+/* ══════════ 永続化 ══════════ */
+let saveT=null;
+function persist(){
+  if(!ROOT||!focusNode) return;
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{ Cloud.save({
+    tree:serialize(ROOT),path:pathTo(focusNode).map(n=>n.label),notes:userNotes}); },700);
+}
+async function restore(){
+  let st=null;
+  try{ st=await Cloud.load(); }catch(e){}
+  if(st&&st.notes) userNotes=st.notes; else userNotes={};
+  buildTree(st&&st.tree&&st.tree.children&&st.tree.children.length?st.tree:SRC_ROOT);
+  focusNode=ROOT;
+  if(st&&Array.isArray(st.path)&&st.path.length>1){
+    let n=ROOT;
+    for(let i=1;i<st.path.length;i++){ const nx=n.children.find(c=>c.label===st.path[i]); if(!nx)break;
+      nx.placed=true; nx.x=nx.tx=0; nx.y=nx.ty=0; n=nx; }
+    focusNode=n; }
+  walkAll(ROOT,nd=>{ if(!nd.placed){nd.x=nd.tx=0;nd.y=nd.ty=0;} });
+  focusNode.a=1; focusNode.ta=1; focusNode.placed=true;
+  focusNode.ringHidden=false; focusNode.ringBirth=0;
+  links.clear(); timers.length=0;
+  growChildren(focusNode,true);
+  if(!st) persist();          // 初回はシードをそのまま保存
+}
+
+/* ══════════════════════════════════════════════
+   パネル（単語ページ／演習／編集／問題追加）
+   ══════════════════════════════════════════════ */
+const pnl=document.getElementById('pnl'), pnlInner=document.getElementById('pnlInner'),
+      pnlTop=document.getElementById('pnlTop');
+let view=null;   // {kind:'word'|'run'|'edit'|'qadd', ...}
+function openPanel(){ pnl.classList.add('on'); pnl.scrollTop=0; }
+function closePanel(){ pnl.classList.remove('on'); view=null; }
+function setTop(btns){ pnlTop.innerHTML=btns; }
+
+/* ---- L4 単語ページ ---- */
+let wordNode=null, wordMode='essential';
+function openWord(nd){
+  wordNode=nd; wordMode='essential'; view={kind:'word'};
+  renderWord(); openPanel();
+}
+function listFor(nd,mode){
+  return mode==='essential'?nd.questions.filter(q=>q.mode==='essential'):nd.questions.slice();
+}
+function renderWord(){
+  const nd=wordNode; if(!nd) return;
+  const all=nd.questions, list=listFor(nd,wordMode);
+  setTop('<button class="tb bl" id="tEdit">✎ 単語編集</button>'+
+         '<div class="rt"><button class="tb pk" id="tClose">✕ マップへ戻る</button></div>');
+  let h='<div class="bigT">'+esc(nd.label)+'</div>'+
+        '<div class="subT">'+pathTo(nd).slice(0,-1).map(x=>esc(x.label)).join(' › ')+'</div>';
+  h+='<div class="card"><div class="ch"><i></i>用語解説</div><div class="body">'+
+     (nd.officialNote?esc(nd.officialNote):'（解説は未登録です。単語編集から追加できます）')+'</div></div>';
+  h+='<div class="card"><div class="ch"><i class="b"></i>自分のノート</div>'+
+     '<textarea class="ta" id="wNote" placeholder="自分の言葉での理解、間違えたポイントなど">'+
+     esc(userNotes[nd.srcId]||'')+'</textarea></div>';
+  h+='<div class="card"><div class="ch"><i class="o"></i>問題一覧</div><div class="mrow">'+
+     '<button class="mbtn'+(wordMode==='essential'?' on':'')+'" data-m="essential">本質モード（'+
+       all.filter(q=>q.mode==='essential').length+'）</button>'+
+     '<button class="mbtn'+(wordMode==='deep'?' on':'')+'" data-m="deep">多角モード（'+all.length+'）</button></div>';
+  if(!list.length) h+='<div class="empty">この用語の問題はまだありません。<br>「単語編集」または「問題追加」から作成できます。</div>';
+  else list.forEach((q,i)=>{
+    h+='<div class="qrow"><span class="no">Q'+(i+1)+(q.mode==='essential'?' ★':'')+'</span>'+
+       '<span class="qtx">'+esc(q.question||'（問題文が未入力）')+'</span>'+
+       '<button class="gobtn" data-i="'+i+'">解く ▶</button></div>'; });
+  h+='</div>';
+  pnlInner.innerHTML=h;
+  document.getElementById('tClose').onclick=closePanel;
+  document.getElementById('tEdit').onclick=()=>openEdit(nd);
+  pnlInner.querySelectorAll('.mbtn[data-m]').forEach(b=>b.onclick=()=>{ wordMode=b.getAttribute('data-m'); renderWord(); });
+  const nt=document.getElementById('wNote');
+  if(nt) nt.addEventListener('input',()=>{ userNotes[nd.srcId]=nt.value; persist(); });
+  pnlInner.querySelectorAll('.gobtn').forEach(b=>b.onclick=()=>startRun(nd,wordMode,+b.getAttribute('data-i')));
+}
+
+/* ---- 連続演習（階層を跨いで継続） ---- */
+let runState=null;
+function buildRunList(startNode,mode){
+  const leaves=orderedLeaves(ROOT);
+  let si=leaves.indexOf(startNode); if(si<0) si=0;
+  const out=[];
+  for(let i=si;i<leaves.length;i++){
+    const nd=leaves[i];
+    listFor(nd,mode).forEach(q=>out.push({nd:nd,q:q}));
+  }
+  return out;
+}
+function startRun(nd,mode,idxInNode){
+  const list=buildRunList(nd,mode);
+  let start=0;
+  const own=listFor(nd,mode);
+  if(own.length&&idxInNode>=0){
+    const target=own[Math.min(idxInNode,own.length-1)];
+    const k=list.findIndex(e=>e.q===target); if(k>=0) start=k;
+  }
+  runState={list:list,i:start,mode:mode,ans:{},reveal:{},dir:'down',order:{}};
+  view={kind:'run'}; renderRun(); openPanel();
+}
+/* 選択肢の並び順：演習開始時に1回だけシャッフルし、その演習中は固定する
+   （「前の問題」で戻っても並びが変わらないようにするため）
+   空欄の選択肢は除外し、元の番号を保持したまま並べ替える */
+function optOrder(r,q){
+  if(!r.order[q.id]){
+    const idx=[];
+    for(let j=0;j<q.options.length;j++){
+      const v=q.options[j];
+      if(v!==undefined&&v!==null&&String(v).trim()!=='') idx.push(j);
+    }
+    for(let a=idx.length-1;a>0;a--){          // Fisher–Yates
+      const b=Math.floor(Math.random()*(a+1));
+      const t=idx[a]; idx[a]=idx[b]; idx[b]=t;
+    }
+    r.order[q.id]=idx;
+  }
+  return r.order[q.id];
+}
+function renderRun(){
+  const r=runState; if(!r) return;
+  if(r.i>=r.list.length){ renderRunEnd(); return; }
+  const e=r.list[r.i], nd=e.nd, q=e.q;
+  const sel=r.ans[q.id], done=(sel!==undefined), rev=!!r.reveal[q.id];
+  const answered=Object.keys(r.ans).length;
+  let correct=0; r.list.forEach(x=>{ if(r.ans[x.q.id]===x.q.correctIndex) correct++; });
+  const pct=Math.round((r.i/r.list.length)*100);
+  setTop('<button class="tb" id="tBack">← 一覧へ</button>'+
+         '<div class="rt"><button class="tb pk" id="tClose">✕ マップへ戻る</button></div>');
+  let h='<div class="bigT catT">'+
+      pathTo(nd).slice(1,-1).map(x=>esc(x.label)).join('<span class="cs">›</span>')+
+    '</div>'+
+    '<div class="subT">'+(r.mode==='essential'?'本質モード':'多角モード')+
+    '　'+(r.i+1)+' / '+r.list.length+'　正解 '+correct+' / '+answered+'</div>'+
+    '<div class="pgbar"><div class="pgfill" style="width:'+pct+'%"></div></div>'+
+    '<div id="slideWrap"><div class="slide '+r.dir+'" id="slide">';
+  h+='<div class="card"><div class="ch"><i class="o"></i>Q'+(r.i+1)+(q.mode==='essential'?' ★ 本質':'')+
+     '</div><div class="qtext">'+esc(q.question||'（問題文が未入力）')+'</div>';
+  const order=optOrder(r,q);
+  let correctPos=-1;
+  order.forEach((orig,pos)=>{ if(orig===q.correctIndex) correctPos=pos; });
+  order.forEach((orig,pos)=>{
+    let c='opt';
+    if(done){ if(orig===q.correctIndex)c+=' ok'; else if(orig===sel)c+=' ng'; }
+    else if(rev&&orig===q.correctIndex) c+=' hint';
+    h+='<button class="'+c+'" '+(done?'disabled':'')+' data-o="'+orig+'">'+
+       String.fromCharCode(65+pos)+'. '+esc(q.options[orig])+'</button>'; });
+  if(done){
+    const ok=(sel===q.correctIndex);
+    h+='<div class="vd '+(ok?'k':'x')+'">'+(ok?'◎ 正解':'× 不正解')+
+       '<span class="wtag">'+esc(nd.label)+'</span></div>'+
+       '<div class="expl">'+esc(q.officialExplanation||'解説は未登録です。')+'</div>';
+  }else if(rev){
+    h+='<div class="vd k">▸ 正解は '+(correctPos>=0?String.fromCharCode(65+correctPos):'—')+
+       '<span class="wtag">'+esc(nd.label)+'</span></div>'+
+       '<div class="expl">'+esc(q.officialExplanation||'解説は未登録です。')+'</div>';
+  }
+  h+='<div class="mrow" style="margin-top:15px">'+
+     '<button class="mbtn" id="prevQ"'+(r.i<=0?' disabled':'')+'>◀ 前の問題</button>'+
+     '<button class="mbtn'+(done?' on':'')+'" id="nextQ">'+(r.i+1>=r.list.length?'結果を見る ▶':'次の問題 ▶')+'</button>'+
+     '<button class="mbtn b" id="revQ">'+(rev?'解説を隠す':'答えと解説を見る')+'</button>'+
+     '</div></div></div></div>';
+  pnlInner.innerHTML=h;
+  document.getElementById('tClose').onclick=closePanel;
+  document.getElementById('tBack').onclick=()=>{ wordNode=nd; wordMode=r.mode; view={kind:'word'}; renderWord(); pnl.scrollTop=0; };
+  pnlInner.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    if(r.ans[q.id]!==undefined) return;
+    r.ans[q.id]=+b.getAttribute('data-o'); renderRun(); });
+  document.getElementById('revQ').onclick=()=>{ r.reveal[q.id]=!r.reveal[q.id]; renderRun(); };
+  document.getElementById('prevQ').onclick=()=>{ if(r.i>0){ r.i--; r.dir='up'; renderRun(); } };
+  document.getElementById('nextQ').onclick=()=>{ r.i++; r.dir='down'; renderRun(); };
+}
+function renderRunEnd(){
+  const r=runState;
+  let correct=0,answered=0;
+  r.list.forEach(x=>{ if(r.ans[x.q.id]!==undefined){ answered++; if(r.ans[x.q.id]===x.q.correctIndex) correct++; } });
+  setTop('<div class="rt"><button class="tb pk" id="tClose">✕ マップへ戻る</button></div>');
+  pnlInner.innerHTML='<div class="bigT">演習終了</div><div class="subT">お疲れさまでした</div>'+
+    '<div class="card"><div class="ch"><i></i>結果</div>'+
+    '<div class="qtext">'+correct+' / '+answered+' 問正解</div>'+
+    '<div class="mrow"><button class="mbtn on" id="again">◀ 最初から</button>'+
+    '<button class="mbtn" id="toList">単語ページへ</button></div></div>';
+  document.getElementById('tClose').onclick=closePanel;
+  document.getElementById('again').onclick=()=>{ r.i=0; r.ans={}; r.reveal={}; r.order={}; r.dir='down'; renderRun(); };
+  document.getElementById('toList').onclick=()=>{ view={kind:'word'}; renderWord(); pnl.scrollTop=0; };
+}
+
+/* ---- 問題エディタ（共通部品） ---- */
+function qEditorHTML(nd){
+  let h='';
+  nd.questions.forEach((q,i)=>{
+    h+='<div class="qed" data-n="'+nd.id+'" data-q="'+q.id+'">'+
+       '<div class="ch"><i class="o"></i>Q'+(i+1)+
+       '<span style="margin-left:auto"></span></div>'+
+       '<span class="lbl">問題文</span>'+
+       '<textarea class="ta" data-f="question" style="min-height:70px">'+esc(q.question)+'</textarea>'+
+       '<span class="lbl">選択肢（空欄にすると、その選択肢は出題されません）</span>';
+    for(let j=0;j<4;j++){
+      h+='<div class="optline">'+
+         '<button class="rd'+(q.correctIndex===j?' on':'')+'" data-c="'+j+'" title="正解にする">'+
+         String.fromCharCode(65+j)+'</button>'+
+         '<input class="inp" data-f="opt'+j+'" value="'+esc(q.options[j]||'')+'" placeholder="選択肢'+(j+1)+'"></div>'; }
+    h+='<span class="lbl">解説</span>'+
+       '<textarea class="ta" data-f="officialExplanation" style="min-height:80px">'+esc(q.officialExplanation)+'</textarea>'+
+       '<div class="mrow" style="margin:12px 0 0">'+
+       '<button class="mbtn'+(q.mode==='essential'?' on':'')+'" data-mode="essential">★ 本質モード</button>'+
+       '<button class="mbtn'+(q.mode==='deep'?' on':'')+'" data-mode="deep">多角モード</button>'+
+       '<button class="mbtn d" data-del="1">この問題を削除</button></div></div>';
+  });
+  h+='<button class="mbtn b" data-add="'+nd.id+'">＋ 問題を追加</button>';
+  return h;
+}
+function bindEditor(root){
+  root.querySelectorAll('.qed').forEach(box=>{
+    const nid=box.getAttribute('data-n'), qidv=box.getAttribute('data-q');
+    let nd=null; walkAll(ROOT,x=>{ if(x.id===nid) nd=x; });
+    if(!nd) return;
+    const q=nd.questions.find(z=>z.id===qidv); if(!q) return;
+    box.querySelectorAll('[data-f]').forEach(inp=>{
+      inp.addEventListener('input',()=>{
+        const f=inp.getAttribute('data-f');
+        if(f.indexOf('opt')===0) q.options[+f.slice(3)]=inp.value;
+        else q[f]=inp.value;
+        persist(); });
+    });
+    box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+      q.correctIndex=+b.getAttribute('data-c');
+      box.querySelectorAll('[data-c]').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on'); persist(); });
+    box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+      q.mode=b.getAttribute('data-mode');
+      box.querySelectorAll('[data-mode]').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on'); persist(); showToast(q.mode==='essential'?'本質モードに設定':'多角モードに設定'); });
+    const del=box.querySelector('[data-del]');
+    if(del) del.onclick=()=>{
+      const i=nd.questions.indexOf(q);
+      if(i>=0){ const removed=nd.questions.splice(i,1)[0];
+        pushCmd({undo(){nd.questions.splice(i,0,removed);refreshEditor();persist();},
+                 redo(){const k=nd.questions.indexOf(removed);if(k>=0)nd.questions.splice(k,1);refreshEditor();persist();}});
+        persist(); refreshEditor(); showToast('問題を削除しました'); } };
+  });
+  root.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
+    const nid=b.getAttribute('data-add');
+    let nd=null; walkAll(ROOT,x=>{ if(x.id===nid) nd=x; });
+    if(!nd) return;
+    const q={id:qid(),mode:'deep',question:'',options:['','','',''],correctIndex:0,officialExplanation:''};
+    nd.questions.push(q);
+    pushCmd({undo(){const i=nd.questions.indexOf(q);if(i>=0)nd.questions.splice(i,1);refreshEditor();persist();},
+             redo(){nd.questions.push(q);refreshEditor();persist();}});
+    persist(); refreshEditor();
+    setTimeout(()=>{ const boxes=pnlInner.querySelectorAll('.qed');
+      const last=boxes[boxes.length-1];
+      if(last&&last.scrollIntoView) last.scrollIntoView({behavior:'smooth',block:'center'}); },40);
+  });
+}
+function refreshEditor(){
+  if(!view) return;
+  const y=pnl.scrollTop;
+  if(view.kind==='edit') renderEdit();
+  else if(view.kind==='qadd') renderQAdd();
+  pnl.scrollTop=y;
+}
+
+/* ---- 単語編集 ---- */
+let editNode=null;
+function openEdit(nd){ editNode=nd; view={kind:'edit'}; renderEdit(); openPanel(); }
+function renderEdit(){
+  const nd=editNode; if(!nd) return;
+  setTop('<button class="tb" id="tBack">← 単語ページへ</button>'+
+         '<div class="rt"><button class="tb pk" id="tClose">✕ マップへ戻る</button></div>');
+  let h='<div class="bigT">単語編集</div><div class="subT">'+
+    pathTo(nd).map(x=>esc(x.label)).join(' › ')+'</div>';
+  h+='<div class="card"><div class="ch"><i class="p"></i>単語名</div>'+
+     '<input class="inp" id="eLabel" value="'+esc(nd.label)+'"></div>';
+  h+='<div class="card"><div class="ch"><i class="p"></i>要約（カーソルを合わせたときに表示・空欄なら表示されません）</div>'+
+     '<textarea class="ta" id="eHover" style="min-height:70px" placeholder="空欄でも構いません">'+esc(nd.hoverText)+'</textarea></div>';
+  h+='<div class="card"><div class="ch"><i></i>用語解説</div>'+
+     '<textarea class="ta" id="eNote" placeholder="定義・理由・具体例・対比">'+esc(nd.officialNote)+'</textarea></div>';
+  h+='<div class="card"><div class="ch"><i class="o"></i>問題（'+nd.questions.length+'問）</div>'+
+     qEditorHTML(nd)+'</div>';
+  pnlInner.innerHTML=h;
+  document.getElementById('tClose').onclick=closePanel;
+  document.getElementById('tBack').onclick=()=>{ wordNode=nd; view={kind:'word'}; renderWord(); pnl.scrollTop=0; };
+  document.getElementById('eLabel').addEventListener('input',e=>{ nd.label=e.target.value||'(無題)'; persist(); paintHud(); });
+  document.getElementById('eHover').addEventListener('input',e=>{ nd.hoverText=e.target.value; persist(); });
+  document.getElementById('eNote').addEventListener('input',e=>{ nd.officialNote=e.target.value; persist(); });
+  bindEditor(pnlInner);
+}
+
+/* ---- 問題追加（L3 まで文字で降りる） ---- */
+let qaddNode=null, qaddNav=null;
+function openQAdd(){
+  if(focusNode&&isL3(focusNode)){ qaddNode=focusNode; qaddNav=null; }
+  else { qaddNode=null; qaddNav=ROOT; }
+  view={kind:'qadd'}; renderQAdd(); openPanel();
+}
+function renderQAdd(){
+  setTop('<div class="rt"><button class="tb pk" id="tClose">✕ マップへ戻る</button></div>');
+  if(!qaddNode){
+    const nav=qaddNav||ROOT;
+    let h='<div class="bigT">問題を追加</div>'+
+      '<div class="subT">'+pathTo(nav).map(x=>esc(x.label)).join(' › ')+
+      '　—　単語（L4）を持つ階層まで進んでください</div>';
+    h+='<div class="card"><div class="ch"><i class="b"></i>階層を選ぶ</div><div class="navrow">';
+    orderChildren(nav).forEach(c=>{
+      if(isLeaf(c)) return;
+      h+='<button class="navbtn" data-go="'+c.id+'">'+esc(c.label)+
+         '<span style="opacity:.5;font-size:10px"> ('+c.children.length+')</span></button>'; });
+    h+='</div>';
+    if(nav.parent) h+='<div class="mrow" style="margin-top:15px"><button class="mbtn" id="navUp">← ひとつ上へ</button></div>';
+    h+='</div>';
+    pnlInner.innerHTML=h;
+    document.getElementById('tClose').onclick=closePanel;
+    const up=document.getElementById('navUp');
+    if(up) up.onclick=()=>{ qaddNav=nav.parent; renderQAdd(); pnl.scrollTop=0; };
+    pnlInner.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+      let t=null; walkAll(ROOT,x=>{ if(x.id===b.getAttribute('data-go')) t=x; });
+      if(!t) return;
+      if(isL3(t)){ qaddNode=t; qaddNav=null; } else { qaddNav=t; }
+      renderQAdd(); pnl.scrollTop=0; });
+    return;
+  }
+  const nd=qaddNode;
+  let h='<div class="bigT">問題を追加</div>'+
+    '<div class="subT">'+pathTo(nd).map(x=>esc(x.label)).join(' › ')+'</div>'+
+    '<div class="mrow"><button class="mbtn" id="qaBack">← 別の階層を選ぶ</button></div>';
+  orderChildren(nd).forEach(c=>{
+    h+='<div class="card"><div class="wordblk"><div class="wordttl">'+esc(c.label)+'</div>'+
+       '<div class="wordsub">'+c.questions.length+' 問　'+
+       (c.questions.filter(q=>q.mode==='essential').length)+' 本質 / '+
+       (c.questions.filter(q=>q.mode==='deep').length)+' 多角</div>'+
+       qEditorHTML(c)+'</div></div>';
+  });
+  pnlInner.innerHTML=h;
+  document.getElementById('tClose').onclick=closePanel;
+  document.getElementById('qaBack').onclick=()=>{ qaddNav=nd.parent||ROOT; qaddNode=null; renderQAdd(); pnl.scrollTop=0; };
+  bindEditor(pnlInner);
+}
+
+/* ══════════ 入力 ══════════ */
+function hitTest(sx,sy){
+  if(!focusNode) return null;
+  const wp=s2w(sx,sy); let best=null,bd=1e9;
+  const test=nd=>{ if(nd.a<0.35)return; measure(nd);
+    const dx=Math.abs(wp.x-nd.x),dy=Math.abs(wp.y-nd.y);
+    if(dx<nd.w/2+10&&dy<nd.h/2+10){ const d=dx+dy; if(d<bd){bd=d;best=nd;} } };
+  focusNode.children.forEach(test); test(focusNode);
+  return best;
+}
+cvs.addEventListener('pointermove',e=>{
+  ms.x=e.clientX; ms.y=e.clientY; ms.inside=true;
+  if(!focusNode) return;
+  if(ndrag){
+    const d=Math.hypot(e.clientX-ndrag.sx,e.clientY-ndrag.sy);
+    if(d>5) ndrag.moved=true;
+    if(ndrag.moved){ const wp=s2w(e.clientX,e.clientY);
+      ndrag.wx=wp.x-ndrag.ox; ndrag.wy=wp.y-ndrag.oy; }
+    return; }
+  if(pan.on){ const dx=e.clientX-pan.lx,dy=e.clientY-pan.ly;
+    cam.tx-=dx/cam.z; cam.ty-=dy/cam.z; pan.vx=dx; pan.vy=dy;
+    pan.lx=e.clientX; pan.ly=e.clientY; hovered=null; return; }
+  hovered=hitTest(e.clientX,e.clientY);
+  cvs.style.cursor=hovered?(hovered===focusNode?'pointer':'grab'):'crosshair';
+});
+function leaveCanvas(){ ms.inside=false; ms.twhite=0; hovered=null; }
+cvs.addEventListener('pointerleave',leaveCanvas);
+window.addEventListener('blur',leaveCanvas);
+cvs.addEventListener('pointerdown',e=>{
+  hideSug(); if(!focusNode) return;
+  if(e.button===2) return;
+  const h=hitTest(e.clientX,e.clientY);
+  if(h&&h!==focusNode){
+    const wp=s2w(e.clientX,e.clientY);
+    ndrag={nd:h,sx:e.clientX,sy:e.clientY,ox:wp.x-h.x,oy:wp.y-h.y,moved:false,wx:h.x,wy:h.y};
+    try{ cvs.setPointerCapture(e.pointerId); }catch(_){}
+    return; }
+  if(h===focusNode){ pan.on=false; pan.armed=true; pan.hit=h; return; }
+  clearArm();
+  pan.on=true; pan.armed=false; pan.lx=e.clientX; pan.ly=e.clientY; pan.vx=0; pan.vy=0;
+  try{ cvs.setPointerCapture(e.pointerId); }catch(_){}
+});
+cvs.addEventListener('pointerup',e=>{
+  if(!focusNode){ pan.on=false; return; }
+  if(e&&e.button===2) return;
+  if(ndrag){
+    const d=ndrag;
+    ndrag=null;
+    if(!d.moved){ dive(d.nd); return; }
+    const cl=clampSide(d.wx,d.wy);
+    const before={x:d.nd.slotX,y:d.nd.slotY,u:d.nd.userSlot};
+    d.nd.slotX=cl.x; d.nd.slotY=cl.y; d.nd.userSlot=true;
+    d.nd.tx=cl.x; d.nd.ty=cl.y;
+    pushCmd({undo(){ d.nd.slotX=before.x; d.nd.slotY=before.y; d.nd.userSlot=before.u;
+        d.nd.tx=before.x; d.nd.ty=before.y; persist(); },
+      redo(){ d.nd.slotX=cl.x; d.nd.slotY=cl.y; d.nd.userSlot=true;
+        d.nd.tx=cl.x; d.nd.ty=cl.y; persist(); }});
+    persist(); return; }
+  if(pan.armed&&pan.hit){ pan.armed=false; pan.hit=null; ascend(); return; }
+  pan.on=false;
+});
+cvs.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  if(!focusNode||busy) return;
+  const h=hitTest(e.clientX,e.clientY);
+  if(h) armDelete(h);
+  else { const wp=s2w(e.clientX,e.clientY); clearArm(); addNodeAt(wp.x,wp.y); }
+});
+cvs.addEventListener('wheel',e=>{ e.preventDefault();
+  cam.tz=Math.max(0.42,Math.min(2.4,cam.tz*(e.deltaY>0?0.9:1.1))); },{passive:false});
+window.addEventListener('keydown',e=>{
+  if(!ROOT) return;
+  const k=e.key.toLowerCase();
+  const typing=(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'));
+  if((e.ctrlKey||e.metaKey)&&k==='z'&&!e.shiftKey&&!typing){e.preventDefault();undo();return;}
+  if((e.ctrlKey||e.metaKey)&&(k==='y'||(k==='z'&&e.shiftKey))&&!typing){e.preventDefault();redo();return;}
+  if(e.key==='Escape'){
+    if(pnl.classList.contains('on')){ closePanel(); return; }
+    if(document.getElementById('ov').style.display==='flex'){ closeOv(); return; }
+    if(armedNode){ clearArm(); return; }
+    if(document.activeElement===qEl){ qEl.blur(); hideSug(); return; }
+    ascend(); }
+});
+
+/* ══════════ タスクバー ══════════ */
+const barGlow=document.getElementById('barGlow');
+let glowX=0,glowTX=0;
+barEl.addEventListener('pointermove',e=>{ glowTX=e.clientX-barEl.getBoundingClientRect().left; });
+const qEl=document.getElementById('q'), sugEl=document.getElementById('sug');
+function hideSug(){ sugEl.style.display='none'; }
+function flat(){ if(!ROOT) return []; const o=[]; walkAll(ROOT,nd=>{ if(nd!==ROOT)o.push(nd); }); return o; }
+qEl.addEventListener('input',()=>{
+  const v=qEl.value.trim().toLowerCase();
+  if(!v){ hideSug(); return; }
+  const hit=flat().filter(nd=>nd.label.toLowerCase().indexOf(v)>=0||
+    (nd.hoverText||'').toLowerCase().indexOf(v)>=0).slice(0,30);
+  sugEl.innerHTML=hit.length?hit.map((nd,i)=>{
+    const p=pathTo(nd).slice(0,-1).map(x=>esc(x.label)).join(' › ');
+    return '<div class="si" data-i="'+i+'">'+esc(nd.label)+(nd.custom?' <b>[自作]</b>':'')+
+      (isLeaf(nd)&&nd.questions.length?' <b>◆'+nd.questions.length+'Q</b>':'')+
+      '<small>'+p+'</small></div>'; }).join(''):'<div class="si" style="opacity:.5">該当なし</div>';
+  const r=qEl.getBoundingClientRect();
+  sugEl.style.left=r.left+'px'; sugEl.style.top=(r.bottom+8)+'px'; sugEl.style.display='block';
+  sugEl.querySelectorAll('.si').forEach(el=>{ el.onclick=()=>{
+    const nd=hit[+el.getAttribute('data-i')];
+    if(nd){ hideSug(); qEl.blur(); navigateTo(nd); showToast('「'+nd.label+'」へ移動'); } }; });
+});
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest||(!e.target.closest('#sug')&&e.target!==qEl)) hideSug(); });
+document.getElementById('bUndo').onclick=undo;
+document.getElementById('bRedo').onclick=redo;
+document.getElementById('bUp').onclick=ascend;
+document.getElementById('bTidy').onclick=tidy;
+document.getElementById('bQAdd').onclick=openQAdd;
+document.getElementById('bHelp').onclick=openHelp;
+(function(){
+  const eye=document.getElementById('aEye'), pw=document.getElementById('aPass');
+  if(!eye||!pw) return;
+  eye.onclick=()=>{
+    const show=(pw.type==='password');
+    pw.type=show?'text':'password';
+    eye.textContent=show?'隠す':'表示';
+    eye.title=show?'パスワードを隠す':'パスワードを表示';
+    try{ pw.focus(); }catch(e){}
+  };
+})();
+document.getElementById('bExp').onclick=()=>{
+  openOv('JSON書出','マップ全体（単語・要約・解説・問題）を含みます。',
+    JSON.stringify({tree:serialize(ROOT),notes:userNotes},null,2),()=>{
+      const ta=document.getElementById('ovTa'); ta.select();
+      try{ document.execCommand('copy'); showToast('コピーしました'); }
+      catch(e){ showToast('手動でコピーしてください'); }
+      return false; },'コピー');
+};
+/* ---- Markdown 書き出し（ダウンロード） ---- */
+function buildMD(){
+  let md='# FE 学習マップ\n\n';
+  const walk=(nd,d)=>{
+    if(nd!==ROOT){
+      md+='#'.repeat(Math.min(6,d+1))+' '+nd.label+'\n\n';
+      if(nd.hoverText) md+='> '+nd.hoverText.replace(/\n/g,'\n> ')+'\n\n';
+      if(nd.officialNote) md+=nd.officialNote+'\n\n';
+      if(nd.questions.length){
+        nd.questions.forEach((q,i)=>{
+          md+='**Q'+(i+1)+'**（'+(q.mode==='essential'?'本質':'多角')+'）'+(q.question||'')+'\n\n';
+          q.options.forEach((o,j)=>{ if(String(o).trim()!=='')
+            md+='- '+String.fromCharCode(65+j)+'. '+o+(j===q.correctIndex?'  ← 正解':'')+'\n'; });
+          if(q.officialExplanation) md+='\n解説: '+q.officialExplanation+'\n';
+          md+='\n'; });
+      }
+    }
+    orderChildren(nd).forEach(c=>walk(c,d+1));
+  };
+  walk(ROOT,0);
+  return md;
+}
+document.getElementById('bMd').onclick=()=>{
+  const md=buildMD();
+  let ok=false;
+  try{
+    const blob=new Blob([md],{type:'text/markdown;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download='fe_map.md';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); },100);
+    ok=true;
+  }catch(e){}
+  if(ok) showToast('fe_map.md をダウンロードしました');
+  else openOv('MD書出（手動コピー）','ダウンロードがブロックされたため、内容を表示します。',md,()=>{
+    const ta=document.getElementById('ovTa'); ta.select();
+    try{ document.execCommand('copy'); showToast('コピーしました'); }catch(e){}
+    return false; },'コピー');
+};
+function normalizeTree(parsed){
+  if(!parsed) return null;
+  let root=parsed.tree?parsed.tree:parsed;
+  if(Array.isArray(root)) root={id:'root',label:'FE SYLLABUS',children:root};
+  else if(root&&!Array.isArray(root.children)&&Array.isArray(root.taxonomy))
+    root={id:root.id||'root',label:root.label||'FE SYLLABUS',children:root.taxonomy};
+  else if(root&&!Array.isArray(root.children)&&Array.isArray(parsed.taxonomy))
+    root={id:'root',label:'FE SYLLABUS',children:parsed.taxonomy};
+  if(!root||!Array.isArray(root.children)) return null;
+  return root;
+}
+function countTree(t){ let n=0,leaf=0,q=0;
+  (function W(x){ n++; if(Array.isArray(x.questions)) q+=x.questions.length;
+    if(!x.children||!x.children.length) leaf++; else x.children.forEach(W); })(t);
+  return {n:n,leaf:leaf,q:q}; }
+document.getElementById('bImp').onclick=()=>{
+  openOv('JSON読込','読み込む前に、現在のマップは自動でバックアップされます（戻るでも復元できます）。',
+   '',txt=>{
+    let p;
+    try{ p=JSON.parse(txt.replace(/^```(?:json)?|```$/g,'').trim()); }
+    catch(e){ showToast('JSONとして解析できません'); return false; }
+    const root=normalizeTree(p);
+    if(!root){ showToast('ツリー構造が見つかりません（children配列が必要です）'); return false; }
+    const c=countTree(root);
+    if(!c.leaf){ showToast('単語が1つも見つかりません。読み込みを中止しました'); return false; }
+    const before=serialize(ROOT), beforePath=pathTo(focusNode).map(n=>n.label);
+    Store.set(BKEY,JSON.stringify({tree:before,at:Date.now()}));
+    const apply=(t,path)=>{
+      links.clear(); timers.length=0; buildTree(t); focusNode=ROOT;
+      if(path&&path.length>1){ let n=ROOT;
+        for(let i=1;i<path.length;i++){ const nx=n.children.find(z=>z.label===path[i]); if(!nx)break;
+          nx.placed=true; nx.x=nx.tx=0; nx.y=nx.ty=0; n=nx; }
+        focusNode=n; }
+      focusNode.a=1; focusNode.ta=1; focusNode.ringHidden=false; focusNode.ringBirth=0;
+      growChildren(focusNode,true); busy=false; };
+    apply(root,null);
+    if(p&&p.notes&&typeof p.notes==='object') userNotes=Object.assign({},userNotes,p.notes);
+    pushCmd({undo(){apply(before,beforePath);},redo(){apply(root,null);}});
+    persist(); showToast('読込完了：ノード'+c.n+' / 単語'+c.leaf+' / 問題'+c.q);
+    return true; },'読み込む');
+};
+const ov=document.getElementById('ov'); let ovCb=null;
+function openOv(t,d,v,cb,ok){
+  document.getElementById('ovT').textContent=t;
+  document.getElementById('ovP').textContent=d;
+  document.getElementById('ovTa').value=v||'';
+  document.getElementById('ovOk').textContent=ok||'実行';
+  ovCb=cb; ov.style.display='flex';
+  setTimeout(()=>document.getElementById('ovTa').focus(),40);
+}
+function closeOv(){ ov.style.display='none'; ovCb=null; }
+document.getElementById('ovCancel').onclick=closeOv;
+document.getElementById('ovOk').onclick=()=>{ if(ovCb&&ovCb(document.getElementById('ovTa').value)!==false) closeOv(); };
+ov.addEventListener('pointerdown',e=>{ if(e.target===ov) closeOv(); });
+
+/* ══════════ ヘルプ ══════════ */
+const AI_PROMPT=
+'あなたは基本情報技術者試験（FE）科目A免除試験の問題作成を手伝うアシスタントです。\n'+
+'添付した JSON ファイルは、私が使っている学習マップの全データです。\n'+
+'このJSONを **土台としてそのまま維持したまま**、指定した箇所にだけ問題を追加した\n'+
+'**完全な JSON 全体** を出力してください。\n'+
+'\n'+
+'════════ 【最重要・絶対に守ること】 ════════\n'+
+'1. 既存のノード（分野・単語）を1つも削除・改名・並べ替えしないでください。\n'+
+'2. 既存の hoverText / officialNote / questions を書き換えないでください。\n'+
+'   （既にある問題はそのまま残し、新しい問題を配列の後ろに追加するだけにしてください）\n'+
+'3. 出力は「JSON全体」です。一部だけ・差分だけの出力は絶対にしないでください。\n'+
+'4. JSON以外の文章（前置き・解説・```などの記号）を一切付けないでください。\n'+
+'   最初の文字が { で、最後の文字が } になるようにしてください。\n'+
+'5. 構造（キー名・入れ子の形）を変えないでください。\n'+
+'\n'+
+'════════ 【JSONの構造】 ════════\n'+
+'全体は次の形です。\n'+
+'{\n'+
+'  "tree": {\n'+
+'    "id": "root",\n'+
+'    "label": "FE SYLLABUS",\n'+
+'    "hoverText": "…",\n'+
+'    "officialNote": "",\n'+
+'    "custom": false,\n'+
+'    "questions": [],\n'+
+'    "children": [ …L1… ]\n'+
+'  }\n'+
+'}\n'+
+'\n'+
+'children は階層になっています。\n'+
+'  L1（例: テクノロジ系） → L2（例: セキュリティ） → L3（例: 暗号技術） → L4（例: ハイブリッド暗号）\n'+
+'L4 は children が空配列 [] のノードで、これが「単語」です。問題はこの L4 に入れます。\n'+
+'\n'+
+'各ノードのキーの意味:\n'+
+'  id            … 一意のID。既存のものは変更しないでください。\n'+
+'  label         … 表示される名前（分野名または単語名）。\n'+
+'  hoverText     … カーソルを乗せたときの短い要約。空文字 "" でも構いません。\n'+
+'  officialNote  … 用語解説。「定義／理由／具体例／対比」の順で書くと分かりやすいです。\n'+
+'  custom        … 自作ノードなら true。既存は変更しないでください。\n'+
+'  questions     … その単語の問題の配列（下記）。\n'+
+'  children      … 子ノードの配列。L4 では [] です。\n'+
+'\n'+
+'════════ 【questions の1件の形】 ════════\n'+
+'{\n'+
+'  "id": "q_一意の文字列",\n'+
+'  "mode": "essential",\n'+
+'  "question": "問題文",\n'+
+'  "options": ["選択肢A","選択肢B","選択肢C","選択肢D"],\n'+
+'  "correctIndex": 0,\n'+
+'  "officialExplanation": "解説文"\n'+
+'}\n'+
+'\n'+
+'  id                  … 他と重複しない文字列。新規は "q_" で始めてください。\n'+
+'  mode                … "essential"（本質モード＝その単語の核心を問う代表問題）か\n'+
+'                        "deep"（多角モード＝応用・比較・具体例など）のどちらか。\n'+
+'                        文字列はこの2つ以外を使わないでください。\n'+
+'  options             … 必ず4個の配列。選択肢を減らしたい場合は "" （空文字）にしてください。\n'+
+'  correctIndex        … 正解の番号。0=1番目, 1=2番目, 2=3番目, 3=4番目。\n'+
+'                        必ず 0〜3 の数値で、文字列にしないでください。\n'+
+'  officialExplanation … 「なぜその選択肢が正解か」と「なぜ他が誤りか」の両方を書いてください。\n'+
+'\n'+
+'════════ 【問題を作るときの方針】 ════════\n'+
+'・2026年以降の出題傾向に合わせ、用語の丸暗記では解けず、\n'+
+'  意味・構造・理由の理解を問う問題にしてください。\n'+
+'・誤答の選択肢は、実際に混同しやすい類似概念を使ってください。\n'+
+'・各単語に mode="essential" を1問、mode="deep" を2〜3問を目安にしてください。\n'+
+'\n'+
+'════════ 【私からの指定】 ════════\n'+
+'▼ 問題を追加したい箇所をここに書いてください（例）\n'+
+'  ・「テクノロジ系 › セキュリティ › 暗号技術 › ハイブリッド暗号」に deep を2問\n'+
+'  ・「ストラテジ系 › 経営戦略 › 経営戦略手法」配下の全単語に essential を1問ずつ\n'+
+'\n'+
+'（ここに指定を書いてから送ってください）\n';
+
+function initialJSON(){ return JSON.stringify({tree:SRC_ROOT},null,2); }
+function download(name,text,mime){
+  try{
+    const blob=new Blob([text],{type:(mime||'text/plain')+';charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=name;
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); },100);
+    return true;
+  }catch(e){ return false; }
+}
+function copyText(t){
+  const ta=document.createElement('textarea');
+  ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  let ok=false;
+  try{ ok=document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  return ok;
+}
+function openHelp(){
+  view={kind:'help'};
+  setTop('<div class="rt"><button class="tb pk" id="tClose">✕ マップへ戻る</button></div>');
+  let h='<div class="bigT">使い方とご注意</div>'+
+   '<div class="subT">HOW TO USE　—　困ったときはこの画面に戻ってきてください</div>';
+
+  h+='<div class="card"><div class="ch"><i></i>マップの基本操作</div><div class="body">'+
+   '【左クリック（ノード）】その分野に潜ります（ダイブ）。一番外側の単語（L4）を押すと問題ページが開きます。\n'+
+   '【左クリック（中心のノード）】ひとつ上の階層に戻ります。\n'+
+   '【左上の階層表示】「ROOT › L1 › L2 …」の文字そのものがボタンです。押した階層まで一気に戻れます。\n'+
+   '【ドラッグ（ノード）】ノードを好きな位置に動かせます。位置は保存されます。\n'+
+   '【ドラッグ（背景）】地図のように視界を動かせます。\n'+
+   '【ホイール】拡大・縮小します。\n'+
+   '【Escキー】ひとつ上の階層に戻る／開いている画面を閉じる。'+
+   '</div></div>';
+
+  h+='<div class="card"><div class="ch"><i class="o"></i>右クリックの操作（重要）</div><div class="body">'+
+   '右クリックはメニューが出ません。押した場所によって動作が変わります。\n\n'+
+   '【ノードの上で右クリック】そのノードの電子線がオレンジに光り、警告状態になります。\n'+
+   '　この状態で「もう一度同じノードを右クリック」すると削除されます。2段階になっているのは誤操作を防ぐためです。\n'+
+   '　やめたいときは、何もない場所を左クリックするか Escキーを押してください（6秒放置でも解除されます）。\n'+
+   '　※ 中心にあるノードは削除できません。\n\n'+
+   '【何もない背景で右クリック】その場所に新しいノードを追加します。\n'+
+   '　名前を入力する画面が出ます。1行目が単語名（必須）、2行目以降がカーソルを乗せたときの要約（空でOK）です。\n'+
+   '　黒い穴が開いて単語が現れ、親から線が伸びて繋がります。'+
+   '</div></div>';
+
+  h+='<div class="card"><div class="ch"><i class="b"></i>問題を解く</div><div class="body">'+
+   '一番外側の単語（L4）を押すと、その単語のページが開きます。\n'+
+   '「本質モード」はその単語の核心を問う代表問題、「多角モード」は本質を含む全問題です。\n'+
+   '各問題の「解く ▶」を押すと演習が始まります。\n'+
+   '「次の問題 ▶」を押していくと、その単語が終わっても次の単語へそのまま続きます。\n'+
+   '出題の順番はマップ上の位置で決まります（左上→左下→右上→右下）。ノードを動かすと順番も変わります。\n'+
+   '分からないときは「答えと解説を見る」で先に答えを確認できます。もう一度押すと隠せます。'+
+   '</div></div>';
+
+  h+='<div class="card"><div class="ch"><i class="p"></i>問題や単語を作る・直す</div><div class="body">'+
+   '【問題追加ボタン】単語（L4）を持つ階層まで文字を押して降りると、その階層の単語がすべて並びます。\n'+
+   '　各単語の下の「＋ 問題を追加」で空の問題を何個でも作れます。\n'+
+   '　選択肢は4つまで。空欄にした選択肢は出題されません（1〜4択にできます）。\n'+
+   '　A〜Dの丸ボタンで正解を指定し、「★ 本質モード」「多角モード」でラベルを付けます。\n'+
+   '　入力した内容はその場で自動保存されます（保存ボタンはありません）。\n\n'+
+   '【単語編集ボタン】単語のページ左上にあります。単語名・要約・用語解説・問題をまとめて直せます。\n'+
+   '　要約を空欄にすると、カーソルを乗せても説明枠自体が出なくなります。\n\n'+
+   '【ノード整理ボタン】自分で動かしたノードの位置をリセットし、等間隔に並べ直します。'+
+   '</div></div>';
+
+  h+='<div class="card"><div class="ch"><i class="o"></i>データの保存とご注意</div><div class="body">'+
+   'ログインしている場合、変更は自動的にクラウド（Supabase）に保存されます。画面下に SYNCING… と出るのが保存中の合図です。\n'+
+   '別のパソコンから同じアカウントでログインすれば、同じ状態が出てきます。\n'+
+   '「ログインせずに使う」を選んだ場合は、その端末のブラウザにだけ保存されます。\n\n'+
+   '⚠ JSON読込は、今のマップを丸ごと置き換えます。\n'+
+   '　読み込む前に自動でバックアップを取り、「↶ 戻る」（Ctrl+Z）で元に戻せますが、\n'+
+   '　ページを閉じたあとは戻せません。読み込む前に必ず「JSON書出」でコピーを保管してください。\n'+
+   '　単語が1つも入っていないJSONは、事故防止のため読み込みを中止します。\n\n'+
+   '⚠ ブラウザの「戻る」ボタンやページの再読み込みでは、入力中の内容が保存されないことがあります。\n'+
+   '　編集したあとは数秒待ってから閉じてください。'+
+   '</div></div>';
+
+  h+='<div class="card"><div class="ch"><i></i>もしデータが壊れてしまったら</div><div class="body">'+
+   'JSON読込に失敗して中身がおかしくなった場合は、下のボタンで「初期状態のマップ」を取り出せます。\n'+
+   'ダウンロードしたファイルを「JSON読込」に貼り付ければ、最初の状態に戻せます（自分で追加した内容は消えます）。\n'+
+   'また、そのファイルをAIに渡して問題を作ってもらうためのプロンプトも用意してあります。'+
+   '</div>'+
+   '<div class="mrow" style="margin-top:15px">'+
+   '<button class="mbtn b" id="hDl">初期マップをダウンロード（.json）</button>'+
+   '<button class="mbtn b" id="hDlMd">初期マップをダウンロード（.md）</button>'+
+   '<button class="mbtn on" id="hPrompt">AIに問題を作らせるプロンプトをコピー</button>'+
+   '<button class="mbtn" id="hPromptView">プロンプトを表示</button>'+
+   '</div></div>';
+
+  h+='<div class="card"><div class="ch"><i class="p"></i>AIに問題を作ってもらう手順</div><div class="body">'+
+   '1. 「JSON書出」でコピー、または上の「初期マップをダウンロード（.json）」でファイルを保存します。\n'+
+   '2. AI（Gemini・ChatGPT・Claudeなど）に、そのファイルを添付します。\n'+
+   '　※ 文字数が多くコピーでは入り切らないことがあるため、ファイル添付をおすすめします。\n'+
+   '3. 上の「プロンプトをコピー」を押して、その文章を貼り付けます。\n'+
+   '4. プロンプトの最後にある「私からの指定」欄に、どこに何問追加してほしいかを書きます。\n'+
+   '5. AIが返してきたJSON全体をコピーし、「JSON読込」に貼り付けて読み込みます。\n\n'+
+   '⚠ AIが一部だけを返してきた場合、そのまま読み込むとデータが減ってしまいます。\n'+
+   '　読み込み後に出る「ノード○/単語○/問題○」の数字が、元より極端に少なくないか必ず確認してください。'+
+   '</div></div>';
+
+  pnlInner.innerHTML=h;
+  document.getElementById('tClose').onclick=closePanel;
+  document.getElementById('hDl').onclick=()=>{
+    if(download('fe_map_initial.json',initialJSON(),'application/json')) showToast('初期マップを保存しました');
+    else openOv('初期マップ（手動コピー）','ダウンロードがブロックされたため表示します。',initialJSON(),()=>{
+      copyText(initialJSON()); showToast('コピーしました'); return false; },'コピー'); };
+  document.getElementById('hDlMd').onclick=()=>{
+    const md=buildMD();
+    if(download('fe_map_initial.md',md,'text/markdown')) showToast('Markdownを保存しました');
+    else openOv('Markdown（手動コピー）','ダウンロードがブロックされたため表示します。',md,()=>{
+      copyText(md); showToast('コピーしました'); return false; },'コピー'); };
+  document.getElementById('hPrompt').onclick=()=>{
+    showToast(copyText(AI_PROMPT)?'プロンプトをコピーしました':'コピーできませんでした。「表示」から手動でコピーしてください'); };
+  document.getElementById('hPromptView').onclick=()=>{
+    openOv('AI用プロンプト','全文です。コピーしてAIに貼り付けてください。',AI_PROMPT,()=>{
+      copyText(AI_PROMPT); showToast('コピーしました'); return false; },'コピー'); };
+  openPanel();
+}
+
+/* ══════════ 認証 ══════════ */
+const authEl=document.getElementById('auth'), authMsg=document.getElementById('authMsg'),
+      aEmail=document.getElementById('aEmail'), aPass=document.getElementById('aPass'),
+      aGo=document.getElementById('aGo'), whoEl=document.getElementById('who');
+let authMode='in';
+function setMsg(t,cls){ authMsg.textContent=t; authMsg.className=cls||''; }
+document.getElementById('tabIn').onclick=()=>{ authMode='in';
+  document.getElementById('tabIn').classList.add('on');
+  document.getElementById('tabUp').classList.remove('on');
+  aGo.textContent='ログイン'; setMsg('',''); };
+document.getElementById('tabUp').onclick=()=>{ authMode='up';
+  document.getElementById('tabUp').classList.add('on');
+  document.getElementById('tabIn').classList.remove('on');
+  aGo.textContent='新規登録'; setMsg('',''); };
+function authError(e){
+  const m=(e&&e.message)||'';
+  if(/Invalid login/i.test(m)) return 'メールアドレスまたはパスワードが違います。';
+  if(/already registered|already been registered/i.test(m)) return 'このメールアドレスは登録済みです。「ログイン」から入ってください。';
+  if(/at least 6/i.test(m)) return 'パスワードは6文字以上にしてください。';
+  if(/valid email/i.test(m)) return 'メールアドレスの形式が正しくありません。';
+  if(/Email not confirmed/i.test(m)) return 'メール確認が有効になっています。Supabaseの設定でConfirm emailをオフにしてください。';
+  return '認証に失敗しました：'+m;
+}
+aGo.onclick=async()=>{
+  const email=(aEmail.value||'').trim(), pass=aPass.value||'';
+  if(!email||!pass){ setMsg('メールアドレスとパスワードを入力してください。','err'); return; }
+  if(!sb){ setMsg('接続を初期化できませんでした。ネットワークをご確認ください。','err'); return; }
+  aGo.disabled=true; setMsg('通信中…','ok');
+  try{
+    let r;
+    if(authMode==='up'){
+      r=await sb.auth.signUp({email:email,password:pass});
+      if(r.error) throw r.error;
+      if(!r.data.session){
+        setMsg('登録しました。確認メールが有効な場合はメール内のリンクを開いてから、ログインしてください。','ok');
+        aGo.disabled=false; return; }
+    }else{
+      r=await sb.auth.signInWithPassword({email:email,password:pass});
+      if(r.error) throw r.error;
+    }
+    session=r.data.session; guestMode=false;
+    await enterApp();
+  }catch(e){ setMsg(authError(e),'err'); aGo.disabled=false; }
+};
+document.getElementById('aGuest').onclick=async()=>{
+  guestMode=true; session=null; await enterApp();
+};
+aPass.addEventListener('keydown',e=>{ if(e.key==='Enter') aGo.click(); });
+aEmail.addEventListener('keydown',e=>{ if(e.key==='Enter') aPass.focus(); });
+
+function paintWho(){
+  if(guestMode){
+    whoEl.innerHTML='<b>ゲスト（この端末のみ）</b>'+
+      '<button id="logout">ログイン画面へ</button>';
+  }else if(session){
+    whoEl.innerHTML='<b>'+esc(session.user.email)+'</b><button id="logout">ログアウト</button>';
+  }else{ whoEl.innerHTML=''; return; }
+  const r=barEl.getBoundingClientRect?barEl.getBoundingClientRect():{bottom:56};
+  whoEl.style.top=((r.bottom||56)+16)+'px';
+  const lo=document.getElementById('logout');
+  if(lo) lo.onclick=async()=>{
+    clearTimeout(saveT);
+    if(sb&&session){ try{ await sb.auth.signOut(); }catch(e){} }
+    session=null; guestMode=false;
+    authEl.style.display='flex'; whoEl.innerHTML='';
+    aGo.disabled=false; setMsg('','');
+  };
+}
+
+let started=false;
+async function enterApp(){
+  authEl.style.display='none';
+  paintWho();
+  await restore();
+  syncBar(); layoutHud(); paintWho(); spawnStreaks(false);
+  if(!started){ started=true; requestAnimationFrame(loop); }
+}
+
+/* ══════════ 起動 ══════════ */
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth; H=window.innerHeight;
+  cvs.width=W*DPR; cvs.height=H*DPR;
+  cvs.style.width=W+'px'; cvs.style.height=H+'px';
+  g.setTransform(DPR,0,0,DPR,0,0); buildAtlas(); buildField(); layoutHud(); paintWho();
+}
+window.addEventListener('resize',resize);
+function loop(ts){
+  if(!LAST) LAST=ts;
+  let dt=(ts-LAST)/1000; LAST=ts; if(dt>0.05)dt=0.05;
+  TIME+=dt;
+  glowX+=(glowTX-glowX)*0.07; barGlow.style.left=(glowX-75)+'px';
+  fluidStep(dt); physics(dt); render();
+  requestAnimationFrame(loop);
+}
+resize();
+document.getElementById('mode').textContent='STORAGE: SUPABASE';
+
+/* supabase-js を読み込み、既存セッションがあれば自動ログイン
+   ※ file:// で開いてもブロックされない「クラシックscript」方式を優先 */
+function loadScript(url){
+  return new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src=url; s.async=true;
+    s.onload=()=>res(true);
+    s.onerror=()=>rej(new Error('読み込み失敗: '+url));
+    document.head.appendChild(s);
+  });
+}
+async function getSupabaseLib(){
+  // ① クラシック script（file:// でも動く）
+  try{
+    await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+    if(window.supabase&&window.supabase.createClient) return window.supabase;
+  }catch(e){ console.warn(e); }
+  // ② 予備CDN
+  try{
+    await loadScript('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js');
+    if(window.supabase&&window.supabase.createClient) return window.supabase;
+  }catch(e){ console.warn(e); }
+  // ③ ESモジュール（http(s) で配信している場合のみ通る）
+  const mod=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm');
+  return mod;
+}
+(async function initAuth(){
+  try{
+    const lib=await getSupabaseLib();
+    sb=lib.createClient(SUPA_URL,SUPA_KEY);
+    const r=await sb.auth.getSession();
+    if(r.data&&r.data.session){ session=r.data.session; await enterApp(); return; }
+    setMsg('','');
+  }catch(e){
+    console.warn('supabase init failed',e);
+    setMsg('オンライン接続を初期化できませんでした（'+((e&&e.message)||'原因不明')+
+      '）。\nネットワークをご確認いただくか、「ログインせずに使う」で続行できます。','err');
+  }
+})();
+
+})();
+</script>
